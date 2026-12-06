@@ -76,7 +76,7 @@ TapeSentinel 的取舍：**规则在本地跑，数据从公共 RPC 直读，告
 需要 **Node.js ≥ 22.12**（与 `@taperelay/client` 的 engines 一致）和网络访问 X Layer RPC。
 
 ```bash
-cd projects/tape-sentinel
+cd tape-sentinel
 npm install
 npm start
 # → http://127.0.0.1:8787
