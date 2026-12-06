@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TapeSentinel · X Layer 实时安全哨兵</title>
+<meta name="description" content="TapeSentinel watches X Layer whale transfers and risky token approvals, and pushes end-to-end encrypted alerts over the TapeRelay free messaging layer." />
+<link rel="icon" href="/favicon.png" />
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<div class="backdrop"><div class="grid-overlay"></div><div class="glow glow-a"></div><div class="glow glow-b"></div></div>
+
+<header class="topbar">
+  <div class="brand">
+    <img class="brand-logo" src="/logo.png" alt="TapeSentinel logo" width="52" height="52" />
+    <div class="brand-text">
+      <h1>TapeSentinel</h1>
+      <p>X Layer 实时安全哨兵 · TapeRelay 端到端加密推送</p>
+    </div>
+  </div>
+  <div class="chain-pill" id="chainPill">
+    <span class="pulse"></span>
+    <span class="chain-name">X Layer</span>
+    <span class="chain-id">196</span>
+    <span class="divider"></span>
+    <span class="mono" id="headBlock">#—</span>
+  </div>
+</header>
+
+<section class="stats" aria-label="总览">
+  <article class="stat">
+    <span class="stat-label">最新区块 <em>head block</em></span>
+    <strong class="stat-value mono" id="statBlock">—</strong>
+    <span class="stat-foot" id="statLag">同步中…</span>
+  </article>
+  <article class="stat">
+    <span class="stat-label">捕获事件 <em>captured</em></span>
+    <strong class="stat-value mono" id="statEvents">0</strong>
+    <span class="stat-foot" id="statEventsFoot">本次运行</span>
+  </article>
+  <article class="stat">
+    <span class="stat-label">24h 告警 <em>alerts</em></span>
+    <strong class="stat-value mono warn" id="statAlerts">0</strong>
+    <span class="stat-foot">大额 / 授权 / 增发</span>
+  </article>
+  <article class="stat">
+    <span class="stat-label">高危 <em>critical</em></span>
+    <strong class="stat-value mono danger" id="statCritical">0</strong>
+    <span class="stat-foot" id="statCriticalFoot">无限授权等</span>
+  </article>
+  <article class="stat">
+    <span class="stat-label">加密通道 <em>channel</em></span>
+    <strong class="stat-value channel-value" id="statChannel">—</strong>
+    <span class="stat-foot mono" id="statChannelFoot">—</span>
+  </article>
+</section>
+
+<main class="layout">
+  <aside class="panel panel-watch">
+    <div class="panel-head">
+      <h2>监控目标 <em>watches</em></h2>
+      <span class="count" id="watchCount">0</span>
+    </div>
+
+    <form id="watchForm" class="watch-form" autocomplete="off">
+      <label class="field full">
+        <span>X Layer 地址 <em>address</em></span>
+        <input id="wAddress" name="address" placeholder="0x… 代币合约或钱包" spellcheck="false" required
+               pattern="^0x[0-9a-fA-F]{40}$" />
+      </label>
+      <div class="row">
+        <label class="field">
+          <span>类型</span>
+          <select id="wKind" name="kind">
+            <option value="token">代币合约</option>
+            <option value="wallet">钱包地址</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>阈值 <em>min</em></span>
+          <input id="wMin" name="minAmount" type="number" min="0" step="any" placeholder="10000" />
+        </label>
+      </div>
+      <label class="field full">
+        <span>备注 <em>label</em></span>
+        <input id="wLabel" name="label" placeholder="例如：金库多签 / 我的冷钱包" maxlength="80" />
+      </label>
+      <button class="btn primary" type="submit" id="watchSubmit">+ 开始监控</button>
+      <p class="hint" id="watchHint">代币合约按「单笔 ≥ 阈值」和大额/无限授权告警；钱包则追踪它的 OKB 与代币进出。</p>
+    </form>
+
+    <ul class="watch-list" id="watchList"></ul>
+  </aside>
+
+  <section class="panel panel-feed">
+    <div class="panel-head">
+      <h2>实时事件流 <em>live feed</em></h2>
+      <div class="feed-tools">
+        <div class="filters" id="filters">
+          <button class="chip active" data-filter="all">全部</button>
+          <button class="chip" data-filter="transfer">转账</button>
+          <button class="chip" data-filter="approval">授权</button>
+          <button class="chip" data-filter="critical">高危</button>
+        </div>
+        <span class="live-tag"><span class="pulse"></span>LIVE</span>
+      </div>
+    </div>
+    <div class="feed-scroll">
+      <ul class="feed" id="feed" aria-live="polite"></ul>
+      <div class="empty" id="feedEmpty">
+        <div class="empty-ring"></div>
+        <p>正在监听 X Layer…</p>
+        <span>捕获到的大额转账与风险授权会实时出现在这里，并通过加密通道推送。</span>
+      </div>
+    </div>
+    <div class="panel-foot">
+      <span id="feedFoot">—</span>
+      <button class="link-btn" id="refreshBtn">立即扫描</button>
+    </div>
+  </section>
+
+  <aside class="panel panel-channel">
+    <div class="panel-head">
+      <h2>加密推送通道 <em>TapeRelay</em></h2>
+      <span class="mode-chip" id="modeChip">—</span>
+    </div>
+
+    <div class="channel-body">
+      <div class="kv">
+        <span>身份 <em>identity</em></span>
+        <code id="chanAccount" class="mono">—</code>
+      </div>
+      <div class="kv">
+        <span>加密公钥指纹 <em>key fingerprint</em></span>
+        <code id="chanFingerprint" class="mono">—</code>
+      </div>
+      <div class="kv">
+        <span>背书节点 <em>node</em></span>
+        <code id="chanHost" class="mono">—</code>
+      </div>
+      <div class="kv">
+        <span>演示收件人 <em>demo recipient</em></span>
+        <code id="chanRecipient" class="mono">—</code>
+      </div>
+      <div class="kv">
+        <span>本地信封 <em>sealed locally</em></span>
+        <code id="chanOutbox" class="mono">0</code>
+      </div>
+    </div>
+
+    <button class="btn ghost" id="testAlertBtn">🔐 发送一条加密测试告警</button>
+
+    <div class="receipt" id="receipt" hidden>
+      <div class="receipt-head">
+        <strong>信封已封好 <em>sealed &amp; signed</em></strong>
+        <span class="mono" id="receiptId">—</span>
+      </div>
+      <div class="badges" id="receiptBadges"></div>
+      <dl class="receipt-meta">
+        <div><dt>算法 / mode</dt><dd id="receiptMode">—</dd></div>
+        <div><dt>密文大小</dt><dd id="receiptSize">—</dd></div>
+        <div><dt>SHA-256</dt><dd class="mono ellipsis" id="receiptHash">—</dd></div>
+      </dl>
+      <details class="cipher">
+        <summary>查看密文 <em>ciphertext (base64)</em></summary>
+        <pre id="receiptCipher" class="mono"></pre>
+      </details>
+      <details class="plain">
+        <summary>收件人本地解密结果 <em>plaintext</em></summary>
+        <pre id="receiptPlain"></pre>
+      </details>
+      <p class="hint tiny">节点只看得到密文；收件人用自己的私钥在本机解密并核对发件人签名。</p>
+    </div>
+
+    <div class="channel-note">
+      <h3>为什么是端到端</h3>
+      <p>免费层身份就是一把本地私钥，消息在发件端加密，只有收件人能打开；节点改一个字节或冒充发件人都会被本地核对拒收。没有电路、没有钱包、不花 gas。</p>
+    </div>
+  </aside>
+</main>
+
+<footer class="site-foot">
+  <span>Built for <strong>OKX X Layer × TapeOut Accelerate</strong> · MIT License</span>
+  <span class="dots">·</span>
+  <a href="https://www.oklink.com/xlayer" target="_blank" rel="noreferrer noopener">X Layer Explorer</a>
+  <span class="dots">·</span>
+  <a href="https://taperelay.com/developers" target="_blank" rel="noreferrer noopener">TapeRelay Docs</a>
+  <span class="dots">·</span>
+  <span class="mono" id="footVersion">v1.0.0</span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js" type="module"></script>
+</body>
+</html>

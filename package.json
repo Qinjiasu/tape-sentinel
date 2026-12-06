@@ -1,0 +1,31 @@
+{
+  "name": "tapesentinel",
+  "version": "1.0.0",
+  "description": "TapeSentinel — real-time on-chain security sentinel for X Layer. Watches whale transfers and risky approvals, and pushes end-to-end encrypted alerts over the TapeRelay free messaging layer. No circuit, no wallet, no gas.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "keywords": [
+    "x-layer",
+    "tapeout",
+    "taperelay",
+    "security",
+    "monitoring",
+    "web3",
+    "hackathon"
+  ],
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "test": "node test/offline.mjs && node test/live.mjs",
+    "test:offline": "node test/offline.mjs",
+    "test:live": "node test/live.mjs",
+    "verify": "node scripts/verify.mjs",
+    "listen": "node scripts/listener.mjs"
+  },
+  "dependencies": {
+    "@taperelay/client": "0.1.0-test.132"
+  }
+}
