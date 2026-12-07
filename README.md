@@ -123,7 +123,12 @@ npm run listen -- --allow key:0x<哨兵地址>@relay1.taperelay.com:4246
 npm start     # 哨兵重启，之后的每条告警都会加密送到订阅者终端
 ```
 
-> **关于网络**：本项目的开发沙箱只放行 80/443 端口，TapeRelay 节点走 **4246**，因此在这里 `auto` 模式自动降级为「本地加密演示」，信封仍然是**真实的 TapeRelay 信封**（同样的 `sealInline` + EIP-712 `SelfNotice` 签名），只是不提交给节点，而是落进 `.data/outbox.jsonl`，看板可以当场解密验证。在正常网络（你的 Mac / 服务器）把 `CHANNEL_MODE=taperelay` 打开即可真发。`/api/status` 的 `channel.reachable` 会如实告诉你节点是否可达。
+> **关于网络**：本项目的开发沙箱只放行 80/443 端口，TapeRelay 节点默认写的是 **4246**，因此在这里 `auto` 模式自动降级为「本地加密演示」，信封仍然是**真实的 TapeRelay 信封**（同样的 `sealInline` + EIP-712 `SelfNotice` 签名），只是不提交给节点，而是落进 `.data/outbox.jsonl`，看板可以当场解密验证。`/api/status` 的 `channel.reachable` 会如实告诉你节点是否可达。
+>
+> **2026-12-07 补充实测**：官方 5 台节点（relay1～relay5）在 **443** 上也提供同一套 API（`/v1/info` 正常应答）。
+> 在只放行 80/443 的环境里把 `TAPERELAY_HOST` 设成 `relay1.taperelay.com:443` 就能真发——
+> [`examples/approval-guard/`](./examples/approval-guard/) 已用这个方式在官方节点上真发并收到回执。
+> 注意身份绑定节点：`:443` 与 `:4246` 是两个不同身份，换 host 就是换人。
 
 ## 7. 看板怎么用
 
@@ -224,7 +229,19 @@ curl -s -X POST localhost:8787/api/test-alert | jq '.receipt.verification'
 - 单进程 JSONL 存储，适合个人/小团队；大规模上 SQLite/Postgres。
 - 路线图：`/api/stream` SSE、多链（196 / 1 / 8453）、TapeRelay pointer 发布不可篡改的告警摘要（需要电路）、TapeAPI 对外提供威胁情报、移动端常驻收件器。
 
-## 15. 目录结构
+## 15. 独立示例：`examples/approval-guard`
+
+[`examples/approval-guard/`](./examples/approval-guard/) 是从本项目里抽出来的**独立小项目**，可以单独 `npm install && npm test`，也可以被别的项目直接拿去改：
+
+- 盯**一个钱包**的 ERC-20 授权，维护本地「授权账本」（撤销即消失），随时 `npm run report` 回答「现在谁还能动我的钱」；
+- 无限额度 → `critical`、超过阈值 → `warning`、撤销 → 只记账；
+- 告警走 TapeRelay 免费消息层（端到端加密），支持多收件人；
+- 13 项离线自测 + 5 项联网实测（2026-12-07：X Layer 主网 + 官方 `relay1:443` 真发并收回执）；
+- `npm run probe` 体检 relay1～relay5 的 443 / 4246 哪个通、多快。
+
+它与本项目的区别：本项目是「看板 + 多目标 + 推送」的完整产品，示例只保留**可复用的最小骨架**（解码 / 账本 / 规则 / 信封四个文件）。
+
+## 16. 目录结构
 
 ```
 tape-sentinel/
@@ -245,12 +262,19 @@ tape-sentinel/
 │   ├── offline.mjs         37 项离线测试
 │   └── live.mjs            9 项主网联网测试
 ├── logo-256.png            256×256 项目 Logo（Google Form 要求）
+├── examples/
+│   └── approval-guard/     独立示例：单钱包授权账本 + 加密告警（可单独运行）
+│       ├── guard.mjs        读链 → 账本 → 分级 → 推送
+│       ├── listen.mjs       收件人：批准发件人 + 核对解密
+│       ├── probe.mjs        relay1～relay5 体检（443 / 4246）
+│       ├── lib/             解码 / RPC / 账本 / 规则 / 身份 / 信封
+│       └── test/            13 项离线 + 5 项联网
 ├── docs/submission.md      黑客松表单答案草案 + Demo 视频脚本
 ├── docs/logo-source.png    1254×1254 原始生成图（裁切前）
 └── .env.example
 ```
 
-## 16. 许可与致谢
+## 17. 许可与致谢
 
 MIT。免费层身份/信封的处理方式参考并改编自 MIT 许可的 [`awesome-tapeout/examples/notify-bot`](https://github.com/spongemochi/awesome-tapeout)（by @spongemochi），信封与签名全部由官方 `@taperelay/client` 完成。
 
@@ -286,7 +310,11 @@ npm run listen -- --allow key:0x<sentinel>@relay1.taperelay.com:4246
 npm start
 ```
 
-This sandbox only allows ports 80/443 and the relay listens on **4246**, so `auto` mode falls back to *local envelope mode*: the same real TapeRelay envelope (`sealInline` + EIP-712 `SelfNotice` signature) is sealed, signed and stored in `.data/outbox.jsonl` instead of being submitted. The dashboard still proves signature validity, decryption and tamper detection. On a normal network, set `CHANNEL_MODE=taperelay` and it delivers for real.
+This sandbox only allows ports 80/443 and the relay's documented port is **4246**, so `auto` mode falls back to *local envelope mode*: the same real TapeRelay envelope (`sealInline` + EIP-712 `SelfNotice` signature) is sealed, signed and stored in `.data/outbox.jsonl` instead of being submitted. The dashboard still proves signature validity, decryption and tamper detection. **Update (2026-12-07):** all five official nodes also answer the same API on **443**, so `TAPERELAY_HOST=relay1.taperelay.com:443` delivers for real even here; [`examples/approval-guard/`](./examples/approval-guard/) does exactly that and shows the node's receipt id. An identity is bound to its host, so switching hosts means a new identity and new approvals.
+
+## Standalone example
+
+[`examples/approval-guard/`](./examples/approval-guard/) is a self-contained project (`npm install && npm test`) that watches one wallet's ERC-20 approvals, keeps a local allowance ledger, and pushes graded end-to-end encrypted alerts over the free layer — 13 offline + 5 live checks, plus `npm run probe` for relay1–relay5 health on 443/4246.
 
 ## API
 

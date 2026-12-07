@@ -1,0 +1,23 @@
+{
+  "name": "taperelay-approval-guard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Watch one wallet's ERC-20 approvals on X Layer, keep a local allowance ledger, and push end-to-end encrypted alerts over the TapeRelay free messaging layer — no circuit, no wallet, no gas.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "keywords": ["taperelay", "x-layer", "approval", "security", "example"],
+  "scripts": {
+    "watch": "node guard.mjs",
+    "report": "node guard.mjs --report",
+    "listen": "node listen.mjs",
+    "probe": "node probe.mjs",
+    "test": "node test/offline.mjs",
+    "test:live": "node test/live.mjs"
+  },
+  "dependencies": {
+    "@taperelay/client": "0.1.0-test.132"
+  }
+}
