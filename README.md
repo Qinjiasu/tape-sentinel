@@ -335,3 +335,13 @@ Loopback-only by default, identities in `.data/` (mode 600, gitignored), 2,800-b
 ## License
 
 MIT. Free-layer identity/envelope handling adapted from the MIT-licensed `awesome-tapeout/examples/notify-bot` by @spongemochi.
+
+---
+
+## Maintainer & Verification
+
+- **GitHub**: [@Qinjiasu](https://github.com/Qinjiasu) — owner and maintainer of this repository; every commit in it was pushed from this account
+- **X (Twitter)**: [@Qgg1688](https://x.com/Qgg1688) — the same maintainer; the program entry was submitted from this account ([submission post](https://x.com/Qgg1688/status/2130043930523914501))
+- **TapeRelay Open Source Example Incentive Program**: `tape-sentinel` (with the standalone [`examples/approval-guard`](./examples/approval-guard/)) is the project submitted and selected in this program — claim recorded 2026-12-15, replying to the [announcement post](https://x.com/TapeOutCF/status/2132813917810467012)
+
+_The two accounts above belong to the same person. This section is published in the repository itself, so the GitHub account behind it can be verified from this page and from the commit history._
