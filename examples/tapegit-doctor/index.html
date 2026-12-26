@@ -1,0 +1,1854 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>TapeGit Doctor · 上链瘦身体检 & 可信徽章</title>
+<meta name="description" content="TapeGit Doctor — 上链前瘦身体检、Gas 估算与可信徽章生成器。纯本地计算，零服务器。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b131b'/%3E%3Crect x='18' y='18' width='28' height='28' rx='6' fill='none' stroke='%233ddbc0' stroke-width='4'/%3E%3Crect x='27' y='27' width='10' height='10' rx='2' fill='%233ddbc0'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f2ede1; --bg2:#faf7ee; --card:#fdfbf4; --card2:#f5f0e2; --card3:#efe9d8;
+  --ink:#14212e; --sub:#55636f; --dim:#87919c;
+  --line:#d8d0bb; --line2:#e8e2d0;
+  --acc:#1d4ed8; --acc2:#0e7490; --accSoft:rgba(29,78,216,.10);
+  --gold:#9a6210; --goldSoft:rgba(154,98,16,.12);
+  --ok:#15803d; --okSoft:rgba(21,128,61,.10);
+  --warn:#a85a06; --warnSoft:rgba(168,90,6,.12);
+  --bad:#b42318; --badSoft:rgba(180,35,24,.10);
+  --blueprint:rgba(29,78,216,.065);
+  --glow1:rgba(29,78,216,.10);
+  --shadow:0 12px 30px rgba(34,42,58,.09), 0 1px 0 rgba(255,255,255,.7) inset;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,"Times New Roman",serif;
+}
+[data-theme=dark]{
+  --bg:#070c11; --bg2:#0b141d; --card:#0e1822; --card2:#0a1219; --card3:#0c1721;
+  --ink:#e6eef5; --sub:#91a5b7; --dim:#5d7183;
+  --line:#1b2c3b; --line2:#132331;
+  --acc:#4cc9f0; --acc2:#3ddbc0; --accSoft:rgba(76,201,240,.12);
+  --gold:#f0b35c; --goldSoft:rgba(240,179,92,.13);
+  --ok:#4ade80; --okSoft:rgba(74,222,128,.12);
+  --warn:#fbbf24; --warnSoft:rgba(251,191,36,.13);
+  --bad:#f87171; --badSoft:rgba(248,113,113,.13);
+  --blueprint:rgba(76,201,240,.055);
+  --glow1:rgba(61,219,192,.08);
+  --shadow:0 16px 38px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.04) inset;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1.55;font-size:15px;min-height:100vh;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+   radial-gradient(900px 480px at 88% -8%, var(--glow1), transparent 65%),
+   linear-gradient(var(--blueprint) 1px, transparent 1px),
+   linear-gradient(90deg, var(--blueprint) 1px, transparent 1px),
+   linear-gradient(rgba(0,0,0,.028) 1px, transparent 1px),
+   linear-gradient(90deg, rgba(0,0,0,.028) 1px, transparent 1px),
+   var(--bg);
+  background-size:auto,96px 96px,96px 96px,24px 24px,24px 24px,auto}
+[data-theme=dark] body::before{background:
+   radial-gradient(900px 480px at 88% -8%, var(--glow1), transparent 65%),
+   linear-gradient(var(--blueprint) 1px, transparent 1px),
+   linear-gradient(90deg, var(--blueprint) 1px, transparent 1px),
+   linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+   linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px),
+   var(--bg);
+  background-size:auto,96px 96px,96px 96px,24px 24px,24px 24px,auto}
+a{color:var(--acc);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;color:inherit}
+.wrap{width:100%;max-width:1200px;margin:0 auto;padding:0 20px}
+header.topbar{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);background:color-mix(in srgb, var(--bg) 84%, transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.topbar-in{display:flex;align-items:center;gap:12px;min-height:62px;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand .mark{width:36px;height:36px;flex:none;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.brand-txt{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.brand-txt strong{font-size:17px;letter-spacing:.2px;white-space:nowrap}
+.brand-txt span{font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+.top-actions{display:flex;align-items:center;gap:8px;flex:none}
+.pill-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;min-width:46px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
+.pill-btn:hover{border-color:var(--acc);background:var(--accSoft)}
+.pill-btn:active{transform:scale(.96)}
+.pill-btn .ico{font-size:15px;line-height:1}
+.tabs-wrap{position:relative;z-index:1}
+nav.tabs{display:flex;gap:8px;padding:16px 0 0;flex-wrap:wrap}
+.tab{display:inline-flex;align-items:center;gap:9px;padding:10px 16px;border-radius:12px 12px 0 0;border:1px solid transparent;border-bottom:0;background:transparent;font-weight:700;font-size:14.5px;color:var(--sub);cursor:pointer;position:relative;top:1px;white-space:nowrap}
+.tab .tab-no{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:6px;font-size:11.5px;font-family:var(--mono);background:var(--card3);color:var(--sub);border:1px solid var(--line)}
+.tab:hover{color:var(--ink)}
+.tab.active{background:var(--card);border-color:var(--line);color:var(--ink);box-shadow:0 -6px 18px rgba(0,0,0,.05)}
+.tab.active .tab-no{background:var(--acc);color:#fff;border-color:var(--acc)}
+[data-theme=dark] .tab.active .tab-no{color:#04141c}
+main{position:relative;z-index:1;padding-bottom:46px}
+.panel{padding-top:22px;animation:fadeIn .22s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:2px 0 18px;flex-wrap:wrap}
+.hero h1{margin:0 0 6px;font-size:26px;letter-spacing:-.2px;line-height:1.25}
+.hero p{margin:0;color:var(--sub);max-width:640px}
+.hero .kpi{flex:none;font-family:var(--mono);font-size:12px;color:var(--sub);border:1px solid var(--line);background:var(--card);padding:8px 12px;border-radius:10px;text-align:right;line-height:1.5}
+.hero .kpi b{color:var(--acc);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px}
+.card + .card{margin-top:16px}
+.src-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.92fr);gap:14px}
+.src-box{border:1px solid var(--line);background:var(--card2);border-radius:13px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.src-box.example{border-color:color-mix(in srgb, var(--gold) 45%, var(--line));background:linear-gradient(160deg, var(--goldSoft), transparent 70%), var(--card2)}
+.src-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;letter-spacing:.2px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;box-shadow:0 0 0 3px color-mix(in srgb, currentColor 18%, transparent)}
+.dot.blue{background:var(--acc);color:var(--acc)} .dot.green{background:var(--ok);color:var(--ok)} .dot.gold{background:var(--gold);color:var(--gold)}
+.lbl{display:block;font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.35px;text-transform:uppercase;margin-bottom:5px}
+.row{display:flex;gap:8px;align-items:center;min-width:0}
+.row.wrap{flex-wrap:wrap}
+.row.center{justify-content:center}
+.inp{flex:1 1 auto;min-width:0;width:100%;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s}
+.inp:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--accSoft)}
+.inp.mono{font-family:var(--mono);font-size:13px}
+.inp::placeholder{color:var(--dim)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 15px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:650;font-size:13.5px;cursor:pointer;white-space:nowrap;transition:transform .08s,border-color .15s,background .15s,box-shadow .15s;flex:none}
+.btn:hover{border-color:var(--acc);background:var(--accSoft)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 6px 16px color-mix(in srgb, var(--acc) 30%, transparent)}
+[data-theme=dark] .btn.primary{color:#03141c}
+.btn.primary:hover{filter:brightness(1.06);background:var(--acc)}
+.btn.gold{background:linear-gradient(135deg,#c98a2a,#8f5a0c);border-color:#a26a17;color:#fff;box-shadow:0 6px 16px rgba(143,90,12,.28)}
+.btn.gold:hover{filter:brightness(1.07);background:linear-gradient(135deg,#c98a2a,#8f5a0c);border-color:#a26a17}
+.btn.small{height:30px;padding:0 10px;font-size:12px;border-radius:8px}
+.btn.block{width:100%}
+.btn:disabled{opacity:.55;cursor:progress}
+.btn .spin{width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rot .7s linear infinite;display:inline-block}
+@keyframes rot{to{transform:rotate(360deg)}}
+.hint{margin:0;font-size:12px;color:var(--dim);line-height:1.55}
+.drop{border:1.5px dashed var(--line);border-radius:12px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;flex:1 1 auto;justify-content:center}
+.drop:hover,.drop.over{border-color:var(--acc);background:var(--accSoft)}
+.drop svg{width:28px;height:28px;color:var(--acc);opacity:.85}
+.drop strong{font-size:13.5px}
+.ex-title{font-weight:800;font-size:17px;letter-spacing:-.1px}
+.ex-title .mono{font-family:var(--mono);font-size:12.5px;color:var(--gold);font-weight:600;letter-spacing:0}
+.ex-desc{margin:0;font-size:12.5px;color:var(--sub);line-height:1.55;flex:1 1 auto}
+.status{margin-top:14px;padding:11px 14px;border-radius:11px;font-size:13.5px;display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--card2)}
+.status.err{border-color:var(--bad);background:var(--badSoft);color:var(--bad)}
+.status.ok{border-color:var(--ok);background:var(--okSoft);color:var(--ok);flex-wrap:wrap}
+.status.busy{border-color:var(--acc);background:var(--accSoft);color:var(--acc)}
+.status:empty{display:none}
+.result{margin-top:16px}
+.result[hidden]{display:none}
+.res-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:650;border:1px solid var(--line);background:var(--card2);color:var(--sub);white-space:nowrap;max-width:100%}
+.chip.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:var(--okSoft)}
+.chip.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line));background:var(--badSoft)}
+.chip.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:var(--warnSoft)}
+.chip.acc{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:var(--accSoft)}
+.chip.gold{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 45%,var(--line));background:var(--goldSoft)}
+.chip.mono{font-family:var(--mono);font-weight:500;letter-spacing:-.2px}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.stat{border:1px solid var(--line);background:var(--card2);border-radius:13px;padding:12px 12px 11px;min-width:0;position:relative;overflow:hidden}
+.stat .k{font-size:11px;color:var(--sub);font-weight:700;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .v{font-family:var(--mono);font-size:21px;font-weight:700;line-height:1.25;margin-top:2px;letter-spacing:-.5px;white-space:nowrap}
+.stat .s{font-size:11px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat.hot{border-color:color-mix(in srgb,var(--gold) 55%,var(--line));background:linear-gradient(160deg,var(--goldSoft),var(--card2) 70%)}
+.stat.hot .v{color:var(--gold)}
+.stat.acc{border-color:color-mix(in srgb,var(--acc) 50%,var(--line));background:linear-gradient(160deg,var(--accSoft),var(--card2) 75%)}
+.stat.acc .v{color:var(--acc)}
+.stat::after{content:"";position:absolute;right:-14px;top:-14px;width:42px;height:42px;border-radius:50%;border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.banner{margin-top:12px;border-radius:12px;padding:11px 14px;font-size:13px;border:1px solid var(--line);background:var(--card2);display:flex;gap:9px;align-items:flex-start;line-height:1.55}
+.banner .bi{flex:none;font-weight:800}
+.banner.ok{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:var(--okSoft)}
+.banner.ok .bi{color:var(--ok)}
+.banner.bad{border-color:color-mix(in srgb,var(--bad) 50%,var(--line));background:var(--badSoft)}
+.banner.bad .bi{color:var(--bad)}
+.banner.warn{border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:var(--warnSoft)}
+.banner.warn .bi{color:var(--warn)}
+.banner.info .bi{color:var(--acc)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.sec-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;font-size:14px;font-weight:800;letter-spacing:.1px;flex-wrap:wrap}
+.sec-title .sub{font-weight:500;font-size:12px;color:var(--dim)}
+.tbl-wrap{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line2);white-space:nowrap}
+th{font-size:11px;letter-spacing:.4px;color:var(--sub);font-weight:700;background:var(--card3);text-transform:uppercase}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-family:var(--mono);font-size:12.5px}
+tr.total td{font-weight:800;background:var(--card3)}
+td.path{white-space:normal;overflow-wrap:anywhere;font-family:var(--mono);font-size:12px;line-height:1.45;min-width:150px}
+tr.dim td{color:var(--dim)}
+.gas-notes{margin-top:9px;font-size:11.5px;color:var(--dim);line-height:1.6}
+.flags{display:flex;flex-direction:column;gap:8px}
+.flag{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 10px 10px 12px;background:var(--card2);min-width:0}
+.flag.block{border-color:color-mix(in srgb,var(--bad) 45%,var(--line));background:linear-gradient(180deg,var(--badSoft),var(--card2) 80%)}
+.flag.clean{border-color:color-mix(in srgb,var(--gold) 50%,var(--line));background:linear-gradient(180deg,var(--goldSoft),var(--card2) 80%)}
+.flag input[type=checkbox]{width:17px;height:17px;margin:3px 0 0;accent-color:var(--acc);flex:none;cursor:pointer}
+.flag .fmain{flex:1 1 auto;min-width:0}
+.flag .fpath{font-family:var(--mono);font-size:12.5px;font-weight:650;overflow-wrap:anywhere;line-height:1.4}
+.flag .fmeta{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;align-items:center}
+.flag .fwhy{font-size:12px;color:var(--sub);margin-top:5px;line-height:1.5;overflow-wrap:anywhere}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:10.5px;font-weight:700;letter-spacing:.2px;border:1px solid var(--line);background:var(--card);color:var(--sub);white-space:nowrap}
+.tag.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line));background:var(--badSoft)}
+.tag.clean{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 40%,var(--line));background:var(--goldSoft)}
+.tag.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line));background:var(--warnSoft)}
+.tag.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--line));background:var(--okSoft)}
+.tag.acc{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var(--line));background:var(--accSoft)}
+.projection{margin-top:14px;border:1px solid color-mix(in srgb,var(--ok) 42%,var(--line));border-radius:13px;padding:13px 14px;background:linear-gradient(160deg,var(--okSoft),var(--card2) 75%)}
+.projection .big{font-family:var(--mono);font-size:19px;font-weight:800;letter-spacing:-.3px}
+.projection .big .save{color:var(--ok)}
+.projection .line{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:12.5px;color:var(--sub);margin-top:4px}
+.projection .line b{color:var(--ink);font-family:var(--mono)}
+details.files{margin-top:16px;border:1px solid var(--line);border-radius:13px;background:var(--card2);overflow:hidden}
+details.files summary{cursor:pointer;padding:12px 14px;font-weight:700;font-size:13.5px;list-style:none;display:flex;align-items:center;gap:8px;user-select:none}
+details.files summary::-webkit-details-marker{display:none}
+details.files summary .caret{display:inline-block;transition:transform .15s;color:var(--sub)}
+details.files[open] summary .caret{transform:rotate(90deg)}
+details.files .inner{padding:0 14px 14px}
+details.files .tbl-wrap{max-height:420px;overflow:auto}
+.mono{font-family:var(--mono)}
+.dim{color:var(--dim)}
+.btnbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+/* badge studio */
+.badge-grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px;align-items:start}
+.field{margin-bottom:16px}
+.field:last-child{margin-bottom:0}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}
+.chipbtn{display:inline-flex;align-items:center;gap:6px;height:31px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--sub);font-size:12.5px;font-weight:650;cursor:pointer;transition:all .12s;user-select:none}
+.chipbtn:hover{border-color:var(--acc)}
+.chipbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+[data-theme=dark] .chipbtn.on{color:#04141c}
+.chipbtn .x{font-size:13px;opacity:.75;margin-left:2px}
+.styles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.style-card{border:1.5px solid var(--line);border-radius:12px;padding:8px 8px 7px;background:var(--card);cursor:pointer;text-align:center;transition:border-color .15s,box-shadow .15s,transform .1s;min-width:0}
+.style-card:hover{border-color:var(--acc)}
+.style-card.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--accSoft)}
+.style-card .thumb{width:100%;overflow:hidden;border-radius:8px;display:block;line-height:0;background:#0b1016}
+.style-card .thumb svg{width:100%;height:auto;display:block}
+.style-card .nm{font-size:11.5px;font-weight:700;margin-top:6px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:8px}
+.color-item{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:var(--card2);min-width:0}
+.color-item input[type=color]{width:26px;height:26px;padding:0;border:0;background:none;cursor:pointer;flex:none}
+.color-item span{font-size:11.5px;color:var(--sub);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.verify{border:1px solid var(--line);border-radius:12px;background:var(--card2);padding:12px 13px;margin:-6px 0 16px;font-size:13px;line-height:1.55}
+.verify .vh .mono{text-transform:none;letter-spacing:0}
+.verify .vh{font-weight:800;font-size:12px;letter-spacing:.35px;color:var(--sub);text-transform:uppercase;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.vrow{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-top:1px dashed var(--line2)}
+.vrow:first-of-type{border-top:0}
+.vrow .vi{flex:none;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;margin-top:2px}
+.vrow .vi.y{background:var(--okSoft);color:var(--ok)}
+.vrow .vi.n{background:var(--warnSoft);color:var(--warn)}
+.vrow .vi.x{background:var(--badSoft);color:var(--bad)}
+.vrow .vt{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.vrow .vt b{font-weight:750}
+.vrow .vt .mono{font-size:12px;color:var(--sub)}
+.verify.bad{border-color:var(--bad);background:var(--badSoft)}
+.verify.good{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.preview-card{min-width:0}
+.pv-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.badge-preview{border-radius:14px;border:1px dashed var(--line);padding:24px 16px;display:flex;align-items:center;justify-content:center;min-height:190px;
+  background:repeating-conic-gradient(var(--card3) 0 25%, var(--card2) 0 50%) 0 0/22px 22px}
+.badge-preview svg{width:100%;max-width:480px;height:auto;display:block;border-radius:14px;box-shadow:0 14px 30px rgba(0,0,0,.22)}
+.code-block{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card2)}
+.code-head{padding:7px 12px;font-size:11.5px;font-weight:700;letter-spacing:.35px;color:var(--sub);text-transform:uppercase;border-bottom:1px solid var(--line2);background:var(--card3)}
+pre.code{margin:0;padding:10px 12px;font-family:var(--mono);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);max-height:170px;overflow:auto}
+footer{position:relative;z-index:1;border-top:1px solid var(--line);padding:18px 0 26px;color:var(--sub);font-size:12.5px}
+.foot-in{display:flex;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;align-items:center}
+.foot-links{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.foot-links .sep{color:var(--dim)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(10px);background:var(--ink);color:var(--card);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:650;opacity:0;pointer-events:none;transition:all .2s;z-index:99;box-shadow:0 10px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px);text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:1020px){
+  .src-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .src-box.example{grid-column:1/-1}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .badge-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .wrap{padding:0 14px}
+  .hero h1{font-size:22px}
+  .hero .kpi{display:none}
+  .src-grid{grid-template-columns:minmax(0,1fr)}
+  .grid2{grid-template-columns:minmax(0,1fr)}
+  .card{padding:15px;border-radius:14px}
+  .tab{padding:9px 12px;font-size:13.5px}
+}
+@media (max-width:520px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat .v{font-size:19px}
+  .styles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .style-card .nm{font-size:10.5px}
+  .brand-txt span{max-width:42vw}
+  .brand-txt strong{font-size:15.5px}
+  .pill-btn{padding:0 9px;min-width:40px;height:32px}
+  .row{flex-wrap:wrap}
+  .row > .inp{flex-basis:100%}
+  .row > .btn{flex:1 1 auto}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12212c"/><stop offset="1" stop-color="#050a0f"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#mk)"/><g stroke="#3ddbc0" stroke-width="1.7" stroke-linecap="round" opacity=".9"><path d="M18 9v5M24 9v5M30 9v5M18 34v5M24 34v5M30 34v5M9 18h5M9 24h5M9 30h5M34 18h5M34 24h5M34 30h5"/></g><rect x="14" y="14" width="20" height="20" rx="4.5" fill="none" stroke="#3ddbc0" stroke-width="2"/><rect x="20" y="20" width="8" height="8" rx="1.6" fill="#3ddbc0"/></svg>
+      <div class="brand-txt"><strong>TapeGit Doctor</strong><span data-i18n="tagline"></span></div>
+    </div>
+    <div class="top-actions">
+      <button id="langBtn" class="pill-btn" type="button" title="中文 / English">EN</button>
+      <button id="themeBtn" class="pill-btn" type="button" aria-label="theme"><span class="ico" id="themeIco">☾</span></button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap tabs-wrap">
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="doctor" role="tab" id="tab-doctor" aria-selected="true" aria-controls="panel-doctor"><span class="tab-no">A</span><span data-i18n="tabDoctor"></span></button>
+    <button class="tab" data-tab="badge" role="tab" id="tab-badge" aria-selected="false" aria-controls="panel-badge"><span class="tab-no">B</span><span data-i18n="tabBadge"></span></button>
+  </nav>
+</div>
+
+<main class="wrap">
+  <!-- ============ PANEL A · DOCTOR ============ -->
+  <section id="panel-doctor" class="panel" role="tabpanel" aria-labelledby="tab-doctor">
+    <div class="hero">
+      <div>
+        <h1 data-i18n="docTitle"></h1>
+        <p data-i18n="docSub"></p>
+      </div>
+      <div class="kpi" data-i18n-html="heroKpi"></div>
+    </div>
+    <div class="card">
+      <div class="src-grid">
+        <div class="src-box">
+          <div class="src-head"><span class="dot blue"></span><span data-i18n="srcGithub"></span></div>
+          <label class="lbl" for="ghUrl" data-i18n="ghLabel"></label>
+          <div class="row">
+            <input id="ghUrl" class="inp mono" type="text" inputmode="url" placeholder="https://github.com/Qinjiasu/tape-sentinel" autocomplete="off" spellcheck="false">
+            <button id="ghBtn" class="btn primary" type="button" data-i18n="ghBtn"></button>
+          </div>
+          <p class="hint" data-i18n="ghHint"></p>
+        </div>
+        <div class="src-box">
+          <div class="src-head"><span class="dot green"></span><span data-i18n="srcLocal"></span></div>
+          <div id="drop" class="drop" tabindex="0" role="button" aria-label="drop folder or zip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+            <div><strong data-i18n="localDropTitle"></strong><br><span class="hint" data-i18n="localDropSub"></span></div>
+            <div class="row center">
+              <button id="pickDirBtn" class="btn small" type="button" data-i18n="localPickFolder"></button>
+              <button id="pickZipBtn" class="btn small" type="button" data-i18n="localPickZip"></button>
+            </div>
+          </div>
+          <input id="dirInput" type="file" webkitdirectory multiple hidden>
+          <input id="zipInput" type="file" accept=".zip,application/zip" hidden>
+          <p class="hint" data-i18n="localPrivacy"></p>
+        </div>
+        <div class="src-box example">
+          <div class="src-head"><span class="dot gold"></span><span data-i18n="srcExample"></span></div>
+          <div class="ex-title">TapeSentinel <span class="mono">tape://4.2.499.tape</span></div>
+          <p class="ex-desc" data-i18n="exampleDesc"></p>
+          <button id="exampleBtn" class="btn gold" type="button" data-i18n="exampleBtn"></button>
+        </div>
+      </div>
+      <div id="status" class="status" hidden></div>
+    </div>
+    <div id="docResult" class="result" hidden></div>
+  </section>
+
+  <!-- ============ PANEL B · BADGE ============ -->
+  <section id="panel-badge" class="panel" role="tabpanel" aria-labelledby="tab-badge" hidden>
+    <div class="hero">
+      <div>
+        <h1 data-i18n="bdTitle"></h1>
+        <p data-i18n="bdSub"></p>
+      </div>
+      <div class="kpi" data-i18n-html="bdKpi"></div>
+    </div>
+    <div class="badge-grid">
+      <div class="card">
+        <div class="field">
+          <label class="lbl" for="bdId" data-i18n="bdRepoId"></label>
+          <div class="row">
+            <input id="bdId" class="inp mono" type="text" value="4.2.499" autocomplete="off" spellcheck="false" placeholder="4.2.499">
+            <button id="bdVerifyBtn" class="btn primary" type="button" data-i18n="bdVerify"></button>
+          </div>
+          <p class="hint" style="margin-top:6px" data-i18n="bdVerifyNote"></p>
+        </div>
+        <div id="verifyBox" class="verify" hidden></div>
+        <div class="field">
+          <label class="lbl" for="bdName" data-i18n="bdName"></label>
+          <input id="bdName" class="inp" type="text" value="TapeSentinel" maxlength="28" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <span class="lbl" data-i18n="bdTags"></span>
+          <div id="tagChips" class="chips"></div>
+          <div class="row">
+            <input id="bdCustomTag" class="inp" type="text" maxlength="16" data-i18n-ph="bdTagCustom" autocomplete="off">
+            <button id="bdAddTag" class="btn" type="button" data-i18n="bdAddTag"></button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl" data-i18n="bdStyle"></span>
+          <div id="styleCards" class="styles"></div>
+        </div>
+        <div class="field">
+          <span class="lbl" data-i18n="bdColors"></span>
+          <div class="colors">
+            <label class="color-item"><input type="color" id="colBg"><span data-i18n="bdColorBg"></span></label>
+            <label class="color-item"><input type="color" id="colAcc"><span data-i18n="bdColorAcc"></span></label>
+            <label class="color-item"><input type="color" id="colInk"><span data-i18n="bdColorText"></span></label>
+          </div>
+          <button id="resetColors" class="btn small" type="button" data-i18n="bdResetColors"></button>
+        </div>
+      </div>
+      <div class="card preview-card">
+        <div class="pv-head"><span class="lbl" style="margin:0" data-i18n="bdPreview"></span><span class="mono dim" style="font-size:11.5px">480 × 124 · SVG</span></div>
+        <div id="badgePreview" class="badge-preview"></div>
+        <div class="btnbar">
+          <button id="dlSvg" class="btn primary" type="button" data-i18n="bdDl"></button>
+          <button id="copyMd" class="btn" type="button" data-i18n="bdCopyMd"></button>
+          <button id="copyHtml" class="btn" type="button" data-i18n="bdCopyHtml"></button>
+        </div>
+        <div class="code-block"><div class="code-head" data-i18n="bdMdTitle"></div><pre id="mdOut" class="code"></pre></div>
+        <div class="code-block"><div class="code-head" data-i18n="bdHtmlTitle"></div><pre id="htmlOut" class="code"></pre></div>
+        <p class="hint" style="margin-top:10px" data-i18n="bdUsageHint"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <div>TapeGit Doctor · <span data-i18n="footNote"></span></div>
+    <div class="foot-links">
+      <a href="https://x.com/Qgg1688" target="_blank" rel="noopener">@Qgg1688</a><span class="sep">·</span>
+      <a href="mailto:qgg@ivyal.com">qgg@ivyal.com</a><span class="sep">·</span>
+      <a href="https://ivyal.com" target="_blank" rel="noopener">ivyal.com</a>
+    </div>
+  </div>
+</footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ==========================================================================
+   TapeGit Doctor — single-file, zero-dependency, all-local tool
+   Part 1: i18n · utils · content gate mirror · estimator
+   ========================================================================== */
+const I18N = {
+  zh: {
+    tagline: '上链瘦身体检 × Gas 估算 × 可信徽章',
+    tabDoctor: '上链瘦身体检', tabBadge: '可信徽章工坊',
+    footNote: '非官方小工具 · 纯本地计算，不上传文件',
+    docTitle: '上链瘦身体检 & Gas 估算',
+    docSub: 'git push 到 TapeGit 之前，先看清哪些文件会把 gas 烧穿、哪些会被硬闸门直接拒绝。链上的东西删不掉，体检要在推之前做。',
+    heroKpi: '<b>5+1</b> 组合工具<br>体检 · 估算 · 徽章',
+    srcGithub: 'GitHub 仓库', srcLocal: '本地文件夹 / .zip', srcExample: '一键示例',
+    ghLabel: '仓库地址', ghBtn: '体检',
+    ghHint: '匿名读取 GitHub 公共 API（60 次/小时限额），不登录、不写入。',
+    localDropTitle: '把文件夹或 .zip 拖到这里', localDropSub: '或点下面的按钮选择',
+    localPickFolder: '选择文件夹', localPickZip: '选择 .zip',
+    localPrivacy: '文件只在浏览器内存里读取，绝不上传。',
+    exampleDesc: '2026-12-26 推上 tape://4.2.499.tape 的真实数据：删掉一张没被任何页面引用的 1.82 MB 源图，大 pack 从 69 块降到 8 块，全流程 11 笔交易、实花 0.00085 OKB（≈¥0.47）。',
+    exampleBtn: '加载 TapeSentinel 实测示例',
+    loading: '正在读取 {name}…',
+    loadingZip: '正在解压 {name}…',
+    errRate: 'GitHub 匿名 API 被限流了（60 次/小时）——请改用「本地文件夹 / .zip」模式：完全离线、不限次数。',
+    errGithub: '读不到这个仓库：{msg}（请确认它是公开仓库，地址形如 https://github.com/owner/repo）',
+    errZip: 'ZIP 解析失败：{msg}',
+    errEmpty: '没有读到任何文件。',
+    errMany: '文件太多（{n} 个），建议先清理后再体检（上限 3000 个）。',
+    errBigTotal: '总大小超过 120 MB，本地模式处理不了——先删掉大文件再试。',
+    resChipGithub: 'GitHub · {repo} @ {branch}', resChipLocal: '本地 · {n} 个文件', resChipZip: 'ZIP · {name}', resChipExample: '内置示例 · TapeSentinel 实测',
+    scanNoteGithub: '正文扫描 {scanned}/{total} 个文件（≤2.5 MB 才下载内容）',
+    scanNoteLocal: '已跳过 .git/ 内部文件 {n} 个（体检看的是工作树，真正的 gate 扫的是历史对象）',
+    stFiles: '文件数', stVolume: '工作树体积', stPack: '预计 pack', stChunks: '预计分块', stTxs: '预计交易数', stGas: '预计 Gas',
+    stFilesSub: '去重后 {n} 个对象', stVolumeSub: '{n} 个 pack 文件', stPackSub: '压缩 + 去重后', stChunksSub: '每块 ≤ 24,000 B', stTxsSub: '含 refs + HEAD 登记', stGasSub: '≈ {rmb} · 上限 {limit} OKB',
+    estBadgeBefore: '示例 · 瘦身前（helper 上限公式）', estBadgeAfter: '示例 · 实测（4.2.499 已上链）', estBadgeEst: '估算值 · 按 4.2.499 实测校准 ±10%',
+    txsNote: '首次推送 = 块数 + 3（info/packs、refs、HEAD）；之后每次推送 +2（refs + info）',
+    gateOk: '闸门预检通过：可以直接 push', gateBad: '闸门预检不通过：{n} 个文件会被 TapeGit 硬闸门拒绝', gateAllow: '.tapegitallow 豁免 {n} 个文件',
+    gateNoAllow: '命中 {n} 处密钥规则（已被 .tapegitallow 豁免）',
+    overLimit: '预计 pack 超过单文件上限 8.4 MB（350 块）——必须瘦身后再推。',
+    gasBreakTitle: 'Gas 明细', gasBreakSub: 'gasPrice 0.02 gwei · 4.2.499 实测校准',
+    colItem: '项目', colCount: '笔数', colLimit: 'Gas 上限', colUsed: '预计实扣',
+    itemChunk: 'pack 分块（每块 1 笔）', itemInfo: 'objects/info/packs', itemRefs: 'refs 更新 compareAndSetMany', itemHead: 'HEAD 首次登记 setHead', itemTotal: '合计',
+    gasNote: '公式：chunkGas(len, path) = 21000 + 16·(len+256+path) + 32000 + 200·(len+1) + 6·⌈len/32⌉ + 650000 + 900·path，取自 tapegit-helper writer.mjs。预计实扣 = 上限 × 0.891（4.2.499 实测 gasUsed 42,628,397 / 上限 47,835,982）。gasPrice 20,000,001 wei（≈0.02 gwei）· 未用完的额度会退回。OKB ≈ ¥551.5 / $82.48（2026-12-27 CoinGecko）。',
+    feeBanner: '若这片电路还没开通容器：另需一次性 <b>0.08 OKB</b>（opener.FEE() 链上实测）· 给 operator 地址预存 ≥ 0.01 OKB 付 gas',
+    feeTotal: '首次总成本 ≈ {okb} OKB（{rmb}）',
+    flagsTitle: '烧钱与风险清单', flagsTitleSub: '勾选 = 计入「清理后」估算', flagsNone: '没有发现烧钱文件或闸门风险 🎉',
+    projTitle: '清理后预估', projNoSave: '当前勾选没有可省的部分',
+    projSave: '省 {pct}% gas（−{okb} OKB ≈ {rmb}）',
+    projLine: '清理后：<b>{okb} OKB</b>（≈{rmb}）· <b>{chunks}</b> 块 · <b>{txs}</b> 笔 · pack <b>{pack}</b>',
+    btnExportList: '下载瘦身清单 .txt', btnCopyChecklist: '复制清单',
+    filesTitle: '全部文件', moreFiles: '…还有 {n} 个文件未显示（按体积排序后截断）',
+    colPath: '路径', colSize: '大小', colPacked: '估计入包', colFlag: '标记', colClean: '清理',
+    fgArtifact: '闸门拒绝 · 构建产物', fgSecret: '闸门拒绝 · 疑似密钥', fgPrivacy: '隐私提醒', fgUnref: '未被引用', fgSource: '源图/设计稿', fgBig: '超大 >100 KB', fgSensName: '敏感文件名', fgDup: '重复内容', fgAllow: '已豁免', fgOversize: '超 32 MB',
+    rDirDeny: '位于 {dir} 目录下（构建 / 依赖产物，闸门直接拒绝）',
+    rExtDeny: '{ext} 是构建产物 / 可执行文件（闸门直接拒绝）',
+    rMagic: '文件头显示它是 {name}（闸门直接拒绝）',
+    rOversize: '大于 32 MB，闸门没法检查内容，链上也存不下（单文件上限 8.4 MB）',
+    rSecret: '命中密钥规则：{what}（{hint}）',
+    rEmail: '疑似邮箱：{hint}', rPhone: '疑似手机号：{hint}',
+    rUnref: '图片没有被任何页面 / 文档 / 样式引用', rSource: '源图 / 设计稿，通常不需要上链', rBig: '大于 100 KB，确认是否必须上链', rSensName: '文件名像密钥 / 凭据文件', rDup: '与 {other} 内容完全相同（git 只存一份，不重复计费）', rAllow: '已被 .tapegitallow 豁免',
+    sPrivFile: '私钥文件内容', sEthKey: '疑似以太坊私钥（64 位十六进制）', sAws: 'AWS Access Key', sGhp: 'GitHub 个人令牌', sSk: '疑似 API 密钥（sk- 开头）', sSlack: 'Slack 令牌', sHard: '写死在代码里的密钥 / 口令', sUrl: '带密钥的 URL',
+    mElf: 'ELF 可执行文件', mWin: 'Windows 可执行文件', mMacho: 'Mach-O 可执行文件', mMachoJava: 'Mach-O/Java 可执行文件', mZip: 'ZIP 归档', mGzip: 'gzip 归档', m7z: '7z 归档',
+    ckTitle: 'TapeGit Doctor · 瘦身检查清单', ckTime: '生成于 {time} · 来源：{source}',
+    ckSummary: '现状：{files} 个文件 · 工作树 {vol} · 预计 pack {pack} · {chunks} 块 · {txs} 笔 · 预计 gas {okb} OKB（≈{rmb}）',
+    ckAfter: '按清单清理后：预计 pack {pack} · {chunks} 块 · {txs} 笔 · {okb} OKB（省 {pct}%）',
+    ckSec1: '1) 会被 TapeGit 硬闸门拒绝（必须先处理）', ckSec2: '2) 烧钱文件（删掉省 gas）', ckSec3: '3) 隐私 / 敏感提醒', ckSec4: '4) 建议写进 .gitignore 的规则', ckNone: '（无）',
+    ckHistory: '⚠ 已经提交进 git 历史的文件：光删文件再提交没用——TapeGit 扫的是历史对象，需要用 git filter-repo 重写历史。',
+    ckPush: '5) 推送前复核：git count-objects -vH、git rev-list --objects --all | wc -l，再 git push tape://<电路>.<版本>.<处理器>.tape',
+    ckFooter: '— TapeGit Doctor · @Qgg1688 · qgg@ivyal.com · ivyal.com',
+    copied: '已复制到剪贴板', copyFail: '复制失败，请手动选择文本', downloaded: '已开始下载 {name}',
+    bdTitle: 'TapeGit 可信徽章工坊',
+    bdSub: '给已上链的仓库生成一枚 SVG 徽章：可直连 X Layer 核验编号，三款风格 + 自定义配色，一键导出 .svg、README Markdown 与 HTML。',
+    bdKpi: '<b>3</b> 款风格 · <b>1</b> 次点击<br>链上可查 · 零外部依赖',
+    bdRepoId: 'TapeGit 编号', bdVerify: '链上核验', bdVerifyNote: '只读 eth_call → https://rpc.xlayer.tech，不连钱包、不签名。',
+    bdName: '项目名', bdTags: '标签（点击切换，最多 4 个）', bdTagCustom: '自定义标签，如 Open Source', bdAddTag: '添加',
+    bdStyle: '徽章风格', bdStyle_flat: '极简扁平', bdStyle_cyber: '赛博终端', bdStyle_gold: '东方曜石金',
+    bdColors: '自定义配色', bdColorBg: '底色', bdColorAcc: '强调色', bdColorText: '文字色', bdResetColors: '恢复风格默认',
+    bdPreview: '实时预览', bdDl: '下载 .svg', bdCopyMd: '复制 Markdown', bdCopyHtml: '复制 HTML',
+    bdMdTitle: 'GitHub README · Markdown', bdHtmlTitle: 'HTML 嵌入',
+    bdUsageHint: '把下载的 SVG 放进仓库 docs/tapegit-badge.svg 一起 push，README 里的相对路径就能直接显示。徽章是静态 SVG，不会自动更新。',
+    bdVerifying: '正在查询 X Layer…', bdVerifyHead: '链上核验 · X Layer · 只读',
+    vContainerOk: '容器已开通', vContainerNo: '这个编号还没有开通容器',
+    vProjectOk: '项目已登记（projects 合约）', vProjectNo: '仓库还没登记项目：到项目页 Lineage → connect wallet → Enable donations & fundraising',
+    vOwner: '持有人', vCreated: '登记于 {date}',
+    vMeta: '电路 #{id} · 处理器 #{cpu} · 分叉 {forks} · 打赏/募资：{state}', vStateOn: '已开启', vStateOff: '未开启',
+    vRefs: '链上有 {n} 个分支（HEAD → {head}）· {files} 个链上文件', vNoRefs: '链上还没有分支（空仓库）',
+    vOpenRepo: '打开项目页 ↗', vErr: '查询失败：{msg}（公共节点偶尔限速，稍后再试）', vFormat: '编号格式不对，应形如 4.2.499（电路.版本.处理器）',
+    vAddrs: '容器 {c} · 电路合约 {k}',
+    tagLimit: '最多 4 个标签',
+    projNow: '现状：<b>{okb} OKB</b>（≈{rmb}）· {chunks} 块 · {txs} 笔',
+    cleanN: '已勾选清理 {n} 个', projTitleSub: '勾选 = 计入清理',
+    projHint: '勾选下面「烧钱与风险清单」里的文件，这里会实时算出清理后要花多少 gas、能省下多少。',
+    ckHint: '清单包含：闸门拒绝项、烧钱文件、隐私提醒，以及可直接粘贴进 .gitignore 的规则。',
+    exLoaded: '已加载 TapeSentinel 实测示例（2026-12-26 推送 4.2.499 的真实数据）',
+    loadingGithubFiles: '正在下载 {n} 个文件正文，用于压缩估算与密钥扫描…',
+    ghLoaded: 'GitHub 读取完成：{repo} @ {branch} · {n} 个文件',
+    loadingScan: '正在压缩估算并扫描 {n} 个文件…',
+    localLoaded: '本地读取完成：{n} 个文件 · {vol}（未上传任何内容）',
+    cmpTitle: '实测对照 · TapeSentinel → 4.2.499', cmpSub: '2026-12-26 真实推送',
+    cmpBefore: '瘦身前（含 logo-source.png）', cmpAfter: '瘦身后（删图 + .tapegitallow）',
+    cmpGas: 'Gas：上限公式 → 实测', cmpSave: '大 pack 块数 69 → 8（−88%）· gas −91%',
+    cmpNowAfter: '当前勾选 = 瘦身后状态（实测）。取消勾选可回到瘦身前。',
+    unitChunks: '块', unitTxs: '笔',
+    vNoCpu: 'X Layer 上没有 #{cpu} 号处理器（cpuAt 返回零地址）'
+  },
+  en: {
+    tagline: 'Pre-push slimming checkup × gas estimator × trust badges',
+    tabDoctor: 'Slimming Checkup', tabBadge: 'Trust Badge Studio',
+    footNote: 'unofficial tool · 100% local, no uploads',
+    docTitle: 'On-chain slimming checkup & gas estimator',
+    docSub: 'Before you git push to TapeGit, see which files will burn your gas and which will be rejected by the hard gate. On-chain data can never be deleted — run the checkup first.',
+    heroKpi: '<b>5+1</b> toolkit<br>checkup · gas · badge',
+    srcGithub: 'GitHub repo', srcLocal: 'Local folder / .zip', srcExample: 'Built-in example',
+    ghLabel: 'Repository URL', ghBtn: 'Check up',
+    ghHint: 'Reads the public GitHub API anonymously (60 req/h limit). No sign-in, no writes.',
+    localDropTitle: 'Drop a folder or .zip here', localDropSub: 'or pick one with the buttons below',
+    localPickFolder: 'Choose folder', localPickZip: 'Choose .zip',
+    localPrivacy: 'Files are read in browser memory only — nothing is uploaded.',
+    exampleDesc: 'Real data from the 2026-12-26 push to tape://4.2.499.tape: deleting one unreferenced 1.82 MB source image cut the big pack from 69 chunks to 8; 11 transactions in total, 0.00085 OKB actually spent (≈ ¥0.47).',
+    exampleBtn: 'Load TapeSentinel example',
+    loading: 'Reading {name}…',
+    loadingZip: 'Unzipping {name}…',
+    errRate: 'Anonymous GitHub API is rate-limited (60 req/h) — switch to the Local folder / .zip mode: fully offline, no limits.',
+    errGithub: 'Cannot read this repo: {msg} (make sure it is public; URL like https://github.com/owner/repo)',
+    errZip: 'ZIP parse failed: {msg}',
+    errEmpty: 'No files were read.',
+    errMany: 'Too many files ({n}) — clean up first (limit 3000).',
+    errBigTotal: 'Total size exceeds 120 MB — local mode cannot handle it. Remove large files and retry.',
+    resChipGithub: 'GitHub · {repo} @ {branch}', resChipLocal: 'Local · {n} files', resChipZip: 'ZIP · {name}', resChipExample: 'Built-in example · TapeSentinel measured',
+    scanNoteGithub: 'Content scanned: {scanned}/{total} files (bodies downloaded for files ≤ 2.5 MB)',
+    scanNoteLocal: 'Skipped {n} files inside .git/ (the checkup reads the working tree; the real gate scans history objects)',
+    stFiles: 'Files', stVolume: 'Working tree', stPack: 'Est. pack', stChunks: 'Est. chunks', stTxs: 'Est. txs', stGas: 'Est. gas',
+    stFilesSub: '{n} unique objects', stVolumeSub: '{n} pack file(s)', stPackSub: 'after deflate + dedupe', stChunksSub: '≤ 24,000 B each', stTxsSub: 'incl. refs + HEAD', stGasSub: '≈ {rmb} · limit {limit} OKB',
+    estBadgeBefore: 'Example · before slimming (helper limit formula)', estBadgeAfter: 'Example · measured (4.2.499 on-chain)', estBadgeEst: 'Estimate · calibrated on 4.2.499, ±10%',
+    txsNote: 'First push = chunks + 3 (info/packs, refs, HEAD); later pushes +2 (refs + info)',
+    gateOk: 'Gate pre-check passed: ready to push', gateBad: 'Gate pre-check failed: {n} file(s) would be rejected by the TapeGit hard gate', gateAllow: '.tapegitallow exempts {n} file(s)',
+    gateNoAllow: '{n} secret-rule hits exempted by .tapegitallow',
+    overLimit: 'Estimated pack exceeds the 8.4 MB (350 chunk) per-file cap — slim it down before pushing.',
+    gasBreakTitle: 'Gas breakdown', gasBreakSub: 'gasPrice 0.02 gwei · calibrated on 4.2.499',
+    colItem: 'Item', colCount: 'Txs', colLimit: 'Gas limit', colUsed: 'Est. used',
+    itemChunk: 'pack chunks (1 tx each)', itemInfo: 'objects/info/packs', itemRefs: 'refs update compareAndSetMany', itemHead: 'first HEAD setHead', itemTotal: 'Total',
+    gasNote: 'Formula: chunkGas(len, path) = 21000 + 16·(len+256+path) + 32000 + 200·(len+1) + 6·⌈len/32⌉ + 650000 + 900·path, from tapegit-helper writer.mjs. Est. used = limit × 0.891 (4.2.499 measured gasUsed 42,628,397 / limit 47,835,982). gasPrice 20,000,001 wei (≈0.02 gwei); unused gas is refunded. OKB ≈ ¥551.5 / $82.48 (CoinGecko, 2026-12-27).',
+    feeBanner: 'If this circuit has no container yet: add a one-time <b>0.08 OKB</b> (opener.FEE(), read on-chain) · fund the operator address with ≥ 0.01 OKB for gas',
+    feeTotal: 'First-time total ≈ {okb} OKB ({rmb})',
+    flagsTitle: 'Gas burners & risks', flagsTitleSub: 'checked = counted in the “after cleanup” estimate', flagsNone: 'No gas burners or gate risks found 🎉',
+    projTitle: 'After cleanup', projNoSave: 'Nothing to save with the current selection',
+    projSave: 'save {pct}% gas (−{okb} OKB ≈ {rmb})',
+    projLine: 'After cleanup: <b>{okb} OKB</b> (≈{rmb}) · <b>{chunks}</b> chunks · <b>{txs}</b> txs · pack <b>{pack}</b>',
+    btnExportList: 'Download checklist .txt', btnCopyChecklist: 'Copy checklist',
+    filesTitle: 'All files', moreFiles: '… {n} more files not shown (sorted by size, truncated)',
+    colPath: 'Path', colSize: 'Size', colPacked: 'Est. packed', colFlag: 'Flags', colClean: 'Clean',
+    fgArtifact: 'GATE · build artifact', fgSecret: 'GATE · secret-like', fgPrivacy: 'Privacy hint', fgUnref: 'Unreferenced', fgSource: 'Source / design file', fgBig: 'Big >100 KB', fgSensName: 'Sensitive name', fgDup: 'Duplicate', fgAllow: 'Allowlisted', fgOversize: '> 32 MB',
+    rDirDeny: 'Lives under {dir} (build / dependency output — hard-gate reject)',
+    rExtDeny: '{ext} is a build artifact / executable (hard-gate reject)',
+    rMagic: 'File header says {name} (hard-gate reject)',
+    rOversize: 'Larger than 32 MB: the gate cannot inspect it and the chain cannot store it (8.4 MB per-file cap)',
+    rSecret: 'Matches secret rule: {what} ({hint})',
+    rEmail: 'Possible email: {hint}', rPhone: 'Possible phone number: {hint}',
+    rUnref: 'Image is not referenced by any page / doc / stylesheet', rSource: 'Source image / design file — usually not needed on-chain', rBig: 'Larger than 100 KB — make sure it is essential', rSensName: 'File name looks like a key / credential', rDup: 'Identical content to {other} (git stores one copy, no extra cost)', rAllow: 'Exempted by .tapegitallow',
+    sPrivFile: 'private key file body', sEthKey: 'possible Ethereum private key (64 hex chars)', sAws: 'AWS Access Key', sGhp: 'GitHub personal token', sSk: 'possible API key (sk-…)', sSlack: 'Slack token', sHard: 'hard-coded secret / password', sUrl: 'URL with a key parameter',
+    mElf: 'ELF executable', mWin: 'Windows executable', mMacho: 'Mach-O executable', mMachoJava: 'Mach-O/Java executable', mZip: 'ZIP archive', mGzip: 'gzip archive', m7z: '7z archive',
+    ckTitle: 'TapeGit Doctor · slimming checklist', ckTime: 'Generated {time} · source: {source}',
+    ckSummary: 'Now: {files} files · working tree {vol} · est. pack {pack} · {chunks} chunks · {txs} txs · est. gas {okb} OKB (≈{rmb})',
+    ckAfter: 'After cleanup: est. pack {pack} · {chunks} chunks · {txs} txs · {okb} OKB (save {pct}%)',
+    ckSec1: '1) Rejected by the TapeGit hard gate (fix first)', ckSec2: '2) Gas burners (delete to save gas)', ckSec3: '3) Privacy / sensitive hints', ckSec4: '4) Suggested .gitignore rules', ckNone: '(none)',
+    ckHistory: '⚠ Files already committed to git history: deleting and committing again is not enough — TapeGit scans history objects; rewrite history with git filter-repo.',
+    ckPush: '5) Re-check before push: git count-objects -vH, git rev-list --objects --all | wc -l, then git push tape://<circuit>.<ver>.<cpu>.tape',
+    ckFooter: '— TapeGit Doctor · @Qgg1688 · qgg@ivyal.com · ivyal.com',
+    copied: 'Copied to clipboard', copyFail: 'Copy failed — select the text manually', downloaded: 'Download started: {name}',
+    bdTitle: 'TapeGit Trust Badge Studio',
+    bdSub: 'Make an SVG badge for a repo that is already on-chain: verify the id live on X Layer, pick one of three styles + custom colors, and export .svg, README Markdown and HTML in one click.',
+    bdKpi: '<b>3</b> styles · <b>1</b> click<br>verifiable · zero deps',
+    bdRepoId: 'TapeGit id', bdVerify: 'Verify on-chain', bdVerifyNote: 'Read-only eth_call → https://rpc.xlayer.tech. No wallet, no signature.',
+    bdName: 'Project name', bdTags: 'Tags (click to toggle, up to 4)', bdTagCustom: 'Custom tag, e.g. Open Source', bdAddTag: 'Add',
+    bdStyle: 'Badge style', bdStyle_flat: 'Minimal Flat', bdStyle_cyber: 'Cyber Terminal', bdStyle_gold: 'Obsidian Gold',
+    bdColors: 'Custom colors', bdColorBg: 'Background', bdColorAcc: 'Accent', bdColorText: 'Text', bdResetColors: 'Reset to style defaults',
+    bdPreview: 'Live preview', bdDl: 'Download .svg', bdCopyMd: 'Copy Markdown', bdCopyHtml: 'Copy HTML',
+    bdMdTitle: 'GitHub README · Markdown', bdHtmlTitle: 'HTML embed',
+    bdUsageHint: 'Put the downloaded SVG at docs/tapegit-badge.svg and push it with the repo — the relative path in the README then renders directly. It is a static SVG and does not update itself.',
+    bdVerifying: 'Querying X Layer…', bdVerifyHead: 'On-chain check · X Layer · read-only',
+    vContainerOk: 'Container is opened', vContainerNo: 'No container opened for this id yet',
+    vProjectOk: 'Project registered (projects contract)', vProjectNo: 'Repo not registered as a project yet: project page → Lineage → connect wallet → Enable donations & fundraising',
+    vOwner: 'Holder', vCreated: 'Registered {date}',
+    vMeta: 'Circuit #{id} · CPU #{cpu} · forks {forks} · donations: {state}', vStateOn: 'on', vStateOff: 'off',
+    vRefs: '{n} ref(s) on-chain (HEAD → {head}) · {files} files on-chain', vNoRefs: 'No refs on-chain yet (empty repo)',
+    vOpenRepo: 'Open project page ↗', vErr: 'Query failed: {msg} (the public RPC throttles now and then — retry shortly)', vFormat: 'Bad id format — expected something like 4.2.499 (circuit.ver.cpu)',
+    vAddrs: 'container {c} · circuit contract {k}',
+    tagLimit: 'Up to 4 tags',
+    projNow: 'Now: <b>{okb} OKB</b> (≈{rmb}) · {chunks} chunks · {txs} txs',
+    cleanN: '{n} marked for cleanup', projTitleSub: 'checked = counted',
+    projHint: 'Tick files in the “Gas burners & risks” list below — the post-cleanup gas and savings are computed here live.',
+    ckHint: 'The checklist covers gate rejects, gas burners, privacy hints and ready-to-paste .gitignore rules.',
+    exLoaded: 'Loaded the TapeSentinel example (real data from the 4.2.499 push on 2026-12-26)',
+    loadingGithubFiles: 'Downloading {n} file bodies for deflate sizing and secret scanning…',
+    ghLoaded: 'GitHub loaded: {repo} @ {branch} · {n} files',
+    loadingScan: 'Deflating and scanning {n} files…',
+    localLoaded: 'Local read complete: {n} files · {vol} (nothing uploaded)',
+    cmpTitle: 'Measured comparison · TapeSentinel → 4.2.499', cmpSub: 'real push on 2026-12-26',
+    cmpBefore: 'Before (with logo-source.png)', cmpAfter: 'After (image removed + allowlist)',
+    cmpGas: 'Gas: limit formula → measured', cmpSave: 'big pack chunks 69 → 8 (−88%) · gas −91%',
+    cmpNowAfter: 'Current selection = after slimming (measured). Untick to go back to before.',
+    unitChunks: 'chunks', unitTxs: 'txs',
+    vNoCpu: 'No processor #{cpu} on X Layer (cpuAt returned zero address)'
+  }
+};
+let LANG = 'zh';
+function t(k, v) {
+  let s = (I18N[LANG] && I18N[LANG][k] !== undefined) ? I18N[LANG][k] : (I18N.zh[k] !== undefined ? I18N.zh[k] : k);
+  if (v) for (const key in v) s = s.split('{' + key + '}').join(String(v[key]));
+  return s;
+}
+
+/* ---------- tiny utils ---------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+function fmtBytes(n) {
+  if (n < 1000) return n + ' B';
+  if (n < 1000000) return (n / 1000).toFixed(n < 10000 ? 1 : 0) + ' KB';
+  return (n / 1000000).toFixed(2) + ' MB';
+}
+function fmtInt(n) { return Number(n).toLocaleString('en-US'); }
+function fmtOkb(x) { return (x < 0.01 ? x.toFixed(5) : x.toFixed(4)); }
+function fmtRmb(x) { return '¥' + (x < 10 ? x.toFixed(2) : x.toFixed(1)); }
+function pctStr(x) { return (x > 0 && x < 0.1) ? x.toFixed(1) : Math.round(x).toString(); }
+function approxEq(x, y) { return Math.abs(x - y) < 1e-9; }
+function debounce(fn, ms) { let h; return (...a) => { clearTimeout(h); h = setTimeout(() => fn(...a), ms); }; }
+function pool(items, limit, fn) {
+  let i = 0; const out = new Array(items.length);
+  const workers = Array.from({ length: Math.min(limit, items.length) || 0 }, async () => {
+    while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); }
+  });
+  return Promise.all(workers).then(() => out);
+}
+async function sha256hex(u8) {
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    try {
+      const d = await crypto.subtle.digest('SHA-256', u8);
+      return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) { /* fall through */ }
+  }
+  let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+  for (let i = 0; i < u8.length; i++) { h1 ^= u8[i]; h1 = Math.imul(h1, 0x01000193) >>> 0; h2 = (Math.imul(h2 ^ u8[i], 0x85ebca6b) + i) >>> 0; }
+  return 'fnv:' + u8.length + ':' + (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+}
+const HAS_CS = (typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined');
+async function deflateSize(u8) {
+  if (!HAS_CS) return null;
+  try {
+    const cs = new CompressionStream('deflate-raw');
+    const ab = await new Response(new Blob([u8]).stream().pipeThrough(cs)).arrayBuffer();
+    return ab.byteLength;
+  } catch (e) { return null; }
+}
+async function inflateRaw(u8) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('DecompressionStream unavailable');
+  const ds = new DecompressionStream('deflate-raw');
+  const ab = await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer();
+  return new Uint8Array(ab);
+}
+function latin1(u8, max) {
+  const n = Math.min(u8.length, max || 4000000); let s = ''; const CH = 32768;
+  for (let i = 0; i < n; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, Math.min(n, i + CH)));
+  return s;
+}
+function hasNul(u8, limit) {
+  const n = Math.min(u8.length, limit || 8192);
+  for (let i = 0; i < n; i++) if (u8[i] === 0) return true;
+  return false;
+}
+const BIN_EXT = new Set(['.png','.jpg','.jpeg','.gif','.webp','.ico','.bmp','.avif','.woff','.woff2','.ttf','.otf','.eot','.mp3','.mp4','.webm','.mov','.pdf','.zip','.gz','.br','.wasm','.psd','.ai','.sketch','.fig','.xcf','.icns']);
+const IMG_EXT = new Set(['.png','.jpg','.jpeg','.gif','.webp','.svg','.bmp','.ico','.avif']);
+const SOURCE_EXT = new Set(['.psd','.ai','.sketch','.fig','.xcf']);
+function extOf(p) { const i = p.lastIndexOf('.'); return i < 0 ? '' : p.slice(i).toLowerCase(); }
+function baseOf(p) { const i = p.lastIndexOf('/'); return i < 0 ? p : p.slice(i + 1); }
+function dirOf(p) { const i = p.lastIndexOf('/'); return i < 0 ? '' : p.slice(0, i); }
+function maskEmail(s) {
+  const at = s.indexOf('@'); if (at <= 1) return s.slice(0, 1) + '***' + s.slice(at);
+  return s.slice(0, 2) + '***' + s.slice(at);
+}
+function maskPhone(s) { const d = s.replace(/\D/g, ''); return d.slice(0, 3) + '****' + d.slice(-2); }
+
+/* ---------- constants calibrated from tapegit-helper + 4.2.499 ---------- */
+const CHUNK_MAX = 24000;
+const CHUNKS_MAX = 350;
+const MAX_PACK = 1048576;          // git --max-pack-size=1m (soft)
+const GAS_PRICE = 20000001;        // wei (measured on 4.2.499: 20,000,001 ≈ 0.02 gwei)
+const CALIB = 0.8911;              // gasUsed / gasLimit measured on 4.2.499 (42,628,397 / 47,835,982)
+const OKB_CNY = 551.5, OKB_USD = 82.48;
+const OPEN_FEE_OKB = 0.08;         // opener.FEE() = 0x11c37937e080000 on X Layer
+const PACK_PATH_LEN = 63;          // 'objects/pack/pack-' + 40hex + '.pack'
+const INFO_PATH_LEN = 18;          // 'objects/info/packs'
+const REFS_GAS = 450000;           // helper fallback 200000 + 250000 * 1 item
+const HEAD_GAS = 250000;           // helper fallback
+const BIG_BYTES = 100 * 1024;
+const OVERSIZE = 32 * 1024 * 1024;
+const TX_OVERHEAD = 3;             // info/packs + refs + HEAD (first push)
+
+function chunkGas(len, pathLen) {
+  return 21000 + 16 * (len + 32 * 8 + pathLen) + 32000 + 200 * (len + 1) + 6 * Math.ceil(len / 32) + 650000 + 900 * pathLen;
+}
+function splitPacks(packBytes) {
+  if (packBytes <= 0) return [];
+  const out = []; let left = packBytes;
+  while (left > 0) { const p = Math.min(left, MAX_PACK); out.push(p); left -= p; }
+  return out;
+}
+function gasBreakdown(packBytes, opts) {
+  opts = opts || {};
+  const packs = (opts.packs && opts.packs.length) ? opts.packs.slice() : splitPacks(packBytes);
+  let chunkN = 0, chunkLimit = 0;
+  for (const pb of packs) {
+    const n = Math.ceil(pb / CHUNK_MAX) || 1; chunkN += n;
+    for (let i = 0; i < n; i++) chunkLimit += chunkGas(Math.min(CHUNK_MAX, pb - i * CHUNK_MAX), PACK_PATH_LEN);
+  }
+  const infoBytes = 53 * Math.max(1, packs.length);
+  const infoLimit = chunkGas(infoBytes, INFO_PATH_LEN);
+  const refs = REFS_GAS, head = opts.noHead ? 0 : HEAD_GAS;
+  const limit = chunkLimit + infoLimit + refs + head;
+  const used = opts.gasUsed != null ? opts.gasUsed : Math.round(limit * CALIB);
+  return {
+    packs: packs.length, chunks: chunkN, chunkLimit, infoLimit, refs, head, limit, used,
+    txs: chunkN + 1 + 1 + (opts.noHead ? 0 : 1),
+    okb: used * GAS_PRICE / 1e18, okbLimit: limit * GAS_PRICE / 1e18
+  };
+}
+
+/* ---------- content gate mirror (tapegit-helper lib/gate.mjs) ---------- */
+const DIR_DENY = ['node_modules/', 'dist/', 'build/', 'out/', 'target/', '.next/', '.nuxt/', 'vendor/', '__pycache__/', '.venv/', 'venv/', '.gradle/', 'Pods/', 'DerivedData/', '.terraform/', 'coverage/', '.cache/'];
+const EXT_DENY = new Set(['.zip','.tar','.gz','.tgz','.bz2','.xz','.7z','.rar','.exe','.dll','.so','.dylib','.a','.o','.obj','.lib','.dmg','.pkg','.deb','.rpm','.msi','.apk','.ipa','.aab','.class','.jar','.war','.pyc','.pyo','.node','.framework','.xcarchive','.app']);
+const MAGIC = [
+  { sig: [0x7f,0x45,0x4c,0x46], k: 'mElf' }, { sig: [0x4d,0x5a], k: 'mWin' },
+  { sig: [0xcf,0xfa,0xed,0xfe], k: 'mMacho' }, { sig: [0xce,0xfa,0xed,0xfe], k: 'mMacho' },
+  { sig: [0xca,0xfe,0xba,0xbe], k: 'mMachoJava' }, { sig: [0x50,0x4b,0x03,0x04], k: 'mZip' },
+  { sig: [0x1f,0x8b], k: 'mGzip' }, { sig: [0x37,0x7a,0xbc,0xaf], k: 'm7z' }
+];
+const SECRET_RULES = [
+  { re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/, k: 'sPrivFile' },
+  { re: /\b0x[0-9a-fA-F]{64}\b/, k: 'sEthKey' },
+  { re: /\bAKIA[0-9A-Z]{16}\b/, k: 'sAws' },
+  { re: /\bghp_[A-Za-z0-9]{36}\b/, k: 'sGhp' },
+  { re: /\bsk-[A-Za-z0-9]{32,}\b/, k: 'sSk' },
+  { re: /\bxox[baprs]-[A-Za-z0-9-]{10,}/, k: 'sSlack' },
+  { re: /(?:api[_-]?key|secret|token|passwd|password)\s*[:=]\s*["'][A-Za-z0-9_\-+/]{24,}["']/i, k: 'sHard' },
+  { re: /https?:\/\/[^\s"'<>]*[?&](?:key|apikey|api_key|token|secret)=[A-Za-z0-9_\-]{12,}/i, k: 'sUrl' }
+];
+const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g;
+const PHONE_RE = /(?<!\d)(?:\+?86[-\s]?)?1[3-9]\d{9}(?!\d)/g;
+function magicOf(u8) { for (const m of MAGIC) { if (u8.length >= m.sig.length && m.sig.every((b, i) => u8[i] === b)) return m.k; } return null; }
+function isSensitiveName(p) {
+  const b = baseOf(p).toLowerCase();
+  if (b === '.env' || (b.startsWith('.env.') && !/\.(example|sample|template|dist)$/.test(b))) return true;
+  const e = extOf(b);
+  if (e === '.pem' || e === '.key' || e === '.p12' || e === '.pfx' || e === '.keystore' || e === '.jks' || e === '.ppk') return true;
+  if (/^id_(rsa|dsa|ecdsa|ed25519)$/.test(b)) return true;
+  return false;
+}
+function allowHit(path, allow) {
+  return allow.some(a => path === a || path.startsWith(a.replace(/\/*$/, '/')));
+}
+
+/* ---------- analysis of a raw file set ----------
+   raw: [{path, size, u8?:Uint8Array|null, defl?:number|null, sha?:string}]
+   opts: {sourceType, sourceName, allow?:string[], unreferenced?:Set, contentScanned?:boolean, skipNote?:..., measured?}
+*/
+async function buildAnalysis(raw, opts) {
+  opts = opts || {};
+  const allow = opts.allow || [];
+  const files = raw.map(r => ({ path: r.path, size: r.size, u8: r.u8 || null, defl: r.defl != null ? r.defl : null, sha: r.sha || null, bin: r.bin, flags: [] }));
+  // pass content-derived info
+  for (const f of files) {
+    const u8 = f.u8;
+    if (f.bin === undefined) f.bin = u8 ? (hasNul(u8) || BIN_EXT.has(extOf(f.path))) : BIN_EXT.has(extOf(f.path));
+    f.allowed = allowHit(f.path, allow);
+    const ext = extOf(f.path);
+    const flags = f.flags;
+    const dir = DIR_DENY.find(d => f.path === d.slice(0, -1) || f.path.startsWith(d) || f.path.includes('/' + d));
+    if (dir) flags.push({ type: 'artifact', sev: 'block', code: 'dir', clean: true, k: 'rDirDeny', v: { dir } });
+    else if (EXT_DENY.has(ext)) flags.push({ type: 'artifact', sev: 'block', code: 'ext', clean: true, k: 'rExtDeny', v: { ext } });
+    if (f.size > OVERSIZE) flags.push({ type: 'artifact', sev: 'block', code: 'oversize', clean: true, k: 'rOversize', v: {} });
+    if (u8) {
+      if (!flags.some(x => x.type === 'artifact')) {
+        const mg = magicOf(u8);
+        if (mg) flags.push({ type: 'artifact', sev: 'block', code: 'magic', clean: true, k: 'rMagic', v: { nameKey: mg } });
+      }
+      // secret rules: latin1 view + utf16le view (same as gate.mjs)
+      let secretHit = null;
+      const views = [latin1(u8, 3000000)];
+      if (hasNul(u8, 8192)) {
+        try { views.push(new TextDecoder('utf-16le').decode(u8.subarray(0, Math.min(u8.length, 1500000)))); } catch (e) {}
+        if (u8.length > 1 && u8[0] === 0xFE && u8[1] === 0xFF) {
+          const n = Math.min(u8.length, 1500000) & ~1; const sw = new Uint8Array(n);
+          for (let i = 0; i + 1 < n; i += 2) { sw[i] = u8[i + 1]; sw[i + 1] = u8[i]; }
+          try { views.push(new TextDecoder('utf-16le').decode(sw)); } catch (e) {}
+        }
+      }
+      outer: for (const text of views) {
+        for (const r of SECRET_RULES) {
+          const m = r.re.exec(text);
+          if (m) { secretHit = { k: r.k, hint: m[0].slice(0, 12) + '…' }; break outer; }
+        }
+      }
+      if (secretHit) {
+        if (f.allowed) flags.push({ type: 'allow', sev: 'ok', clean: false, k: 'rAllow', v: {}, allowSecret: true });
+        else flags.push({ type: 'secret', sev: 'block', clean: true, k: 'rSecret', v: { whatKey: secretHit.k, hint: secretHit.hint }, allowSecret: true });
+      }
+      // privacy: emails / phones (only for text-ish content)
+      if (!f.bin) {
+        const text = views[0];
+        const em = new Set(), ph = new Set();
+        let m; EMAIL_RE.lastIndex = 0;
+        while ((m = EMAIL_RE.exec(text)) && em.size < 4) {
+          const s = m[0]; if (s.length > 60) continue;
+          const tl = s.slice(s.lastIndexOf('.') + 1); if (!/^[A-Za-z]{2,}$/.test(tl)) continue;
+          em.add(maskEmail(s));
+        }
+        PHONE_RE.lastIndex = 0;
+        while ((m = PHONE_RE.exec(text)) && ph.size < 4) ph.add(maskPhone(m[0]));
+        if (em.size) flags.push({ type: 'privacy', sev: 'warn', clean: false, k: 'rEmail', v: { hint: Array.from(em).join('、') } });
+        if (ph.size) flags.push({ type: 'privacy', sev: 'warn', clean: false, k: 'rPhone', v: { hint: Array.from(ph).join('、') } });
+      }
+    }
+    if (isSensitiveName(f.path)) flags.push({ type: 'sensname', sev: 'warn', clean: true, k: 'rSensName', v: {} });
+    if (SOURCE_EXT.has(ext) || /[-_.](source|raw|orig|original)\.(png|jpe?g|webp|tiff?|bmp)$/i.test(baseOf(f.path)) || /[-_.](source|raw|orig|original)$/i.test(baseOf(f.path).replace(/\.[^.]+$/, ''))) {
+      if (IMG_EXT.has(ext) || SOURCE_EXT.has(ext)) flags.push({ type: 'source', sev: 'clean', clean: true, k: 'rSource', v: {} });
+    }
+    if (opts.unreferenced && opts.unreferenced.has(f.path)) flags.push({ type: 'unref', sev: 'clean', clean: true, k: 'rUnref', v: {} });
+    if (f.size > BIG_BYTES) flags.push({ type: 'big', sev: 'warn', clean: false, k: 'rBig', v: {} });
+  }
+  // dedupe by content hash
+  const shaMap = new Map();
+  for (const f of files) {
+    const key = f.sha || (f.u8 ? await sha256hex(f.u8) : ('path:' + f.path));
+    f.sha = key;
+    if (shaMap.has(key)) { f.dupOf = shaMap.get(key); } else shaMap.set(key, f.path);
+  }
+  for (const f of files) {
+    if (f.dupOf) f.flags.push({ type: 'dup', sev: 'info', clean: false, k: 'rDup', v: { other: f.dupOf } });
+  }
+  return Object.freeze({ raw: files, allow, opts, created: Date.now() });
+}
+
+/* ---------- estimator ----------
+   excluded: Set of paths to drop (cleanup simulation)
+*/
+function filePacked(f) {
+  if (f.defl != null) return f.bin ? f.defl : f.defl * 0.88;
+  // fallback heuristics when content was not available
+  return f.bin ? f.size * 0.97 : f.size * 0.32;
+}
+function estimate(an, excluded) {
+  excluded = excluded || new Set();
+  const opts = an.opts;
+  // preset measured example
+  if (opts.measured) {
+    const before = opts.measured.before, after = opts.measured.after;
+    const dropAll = opts.measured.dropPaths.some(p => excluded.has(p));
+    const m = dropAll ? after : before;
+    const keep = an.raw.filter(f => !excluded.has(f.path));
+    const g = gasBreakdown(m.packBytes, { gasUsed: m.gasUsed != null ? m.gasUsed : null, packs: m.packs || null });
+    const primary = m.gasUsed != null ? m.gasUsed * GAS_PRICE / 1e18 : g.okbLimit;
+    return { files: keep.length, volume: keep.reduce((s, f) => s + f.size, 0), unique: new Set(keep.map(f => f.sha)).size, packBytes: m.packBytes, packs: g.packs, chunks: g.chunks, txs: g.txs, g, okb: primary, okbLimit: g.okbLimit, rmb: primary * OKB_CNY, basis: m.basis, over: g.chunks > CHUNKS_MAX };
+  }
+  const keep = an.raw.filter(f => !excluded.has(f.path));
+  const dirs = new Set();
+  let packed = 0; const seen = new Set(); let unique = 0;
+  for (const f of keep) {
+    if (seen.has(f.sha)) continue; seen.add(f.sha); unique++;
+    packed += filePacked(f);
+    const d = dirOf(f.path); if (d) { const parts = d.split('/'); let cur = ''; for (const p of parts) { cur = cur ? cur + '/' + p : p; dirs.add(cur); } }
+  }
+  const overhead = keep.length * 28 + dirs.size * 110 + 240 + 32 + 8 * (unique + dirs.size + 1);
+  const packBytes = packed > 0 ? Math.round(packed + overhead) : 0;
+  const g = gasBreakdown(packBytes);
+  return { files: keep.length, volume: keep.reduce((s, f) => s + f.size, 0), unique, packBytes, packs: g.packs, chunks: g.chunks, txs: g.txs, g, okb: g.okb, okbLimit: g.okbLimit, rmb: g.okb * OKB_CNY, basis: 'est', over: g.chunks > CHUNKS_MAX };
+}
+
+/* ==========================================================================
+   Part 2: Doctor UI · loaders (example / GitHub / local folder / zip) · exports
+   ========================================================================== */
+const EXAMPLE = {
+  repoName: 'TapeSentinel', num: '4.2.499', branch: 'main', allowCount: 5,
+  files: [{"p":".env.example","s":1725},{"p":".gitignore","s":51},{"p":".tapegitallow","s":394},{"p":"LICENSE","s":1274},{"p":"README.md","s":23068},{"p":"docs/app.js","s":23196},{"p":"docs/favicon.png","s":6568},{"p":"docs/index.html","s":8021},{"p":"docs/logo-source.png","s":1819179},{"p":"docs/logo.png","s":77893},{"p":"docs/styles.css","s":19568},{"p":"docs/submission.md","s":8938},{"p":"examples/approval-guard/.env.example","s":1531},{"p":"examples/approval-guard/README.md","s":10274},{"p":"examples/approval-guard/guard.mjs","s":12017},{"p":"examples/approval-guard/lib/decode.mjs","s":5940},{"p":"examples/approval-guard/lib/identity.mjs","s":3443},{"p":"examples/approval-guard/lib/ledger.mjs","s":3348},{"p":"examples/approval-guard/lib/notice.mjs","s":2040},{"p":"examples/approval-guard/lib/rpc.mjs","s":3461},{"p":"examples/approval-guard/lib/rules.mjs","s":2552},{"p":"examples/approval-guard/listen.mjs","s":3775},{"p":"examples/approval-guard/package-lock.json","s":2219},{"p":"examples/approval-guard/package.json","s":750},{"p":"examples/approval-guard/probe.mjs","s":2287},{"p":"examples/approval-guard/test/live.mjs","s":4826},{"p":"examples/approval-guard/test/offline.mjs","s":9557},{"p":"logo-256.png","s":77893},{"p":"package-lock.json","s":2195},{"p":"package.json","s":891},{"p":"public/app.js","s":14625},{"p":"public/favicon.png","s":6568},{"p":"public/index.html","s":8017},{"p":"public/logo.png","s":77893},{"p":"public/styles.css","s":19568},{"p":"scripts/listener.mjs","s":2280},{"p":"scripts/verify.mjs","s":3822},{"p":"server.mjs","s":10405},{"p":"src/channel.mjs","s":11387},{"p":"src/config.mjs","s":3618},{"p":"src/decode.mjs","s":6823},{"p":"src/rpc.mjs","s":3068},{"p":"src/rules.mjs","s":9533},{"p":"src/sentinel.mjs","s":19077},{"p":"src/store.mjs","s":5536},{"p":"test/live.mjs","s":5519},{"p":"test/offline.mjs","s":15791}],
+  measured: {
+    dropPaths: ['docs/logo-source.png'],
+    before: { packBytes: 1837432, packs: [163345, 30665, 1643422], gasUsed: null, basis: 'limit' },
+    after:  { packBytes: 186323,  gasUsed: 42628397, basis: 'actual' }
+  }
+};
+
+let currentAnalysis = null;
+let excluded = new Set();
+
+function setStatus(kind, html) {
+  const el = $('#status');
+  if (!kind) { el.hidden = true; el.className = 'status'; el.innerHTML = ''; return; }
+  el.hidden = false; el.className = 'status ' + kind;
+  el.innerHTML = (kind === 'busy' ? '<span class="spin"></span>' : '') + html;
+}
+function toast(msg) {
+  const el = $('#toast'); if (!el) return;
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2000);
+}
+async function copyText(s) {
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(s); return true; } } catch (e) {}
+  try {
+    const ta = document.createElement('textarea'); ta.value = s; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0'; document.body.appendChild(ta);
+    ta.select(); ta.setSelectionRange(0, s.length);
+    const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+function dlText(name, text, mime) {
+  const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+/* ---------- flags → chip labels / reasons ---------- */
+const FLAG_UI = {
+  artifact: { k: 'fgArtifact', cls: 'bad' }, secret: { k: 'fgSecret', cls: 'bad' },
+  privacy: { k: 'fgPrivacy', cls: 'warn' }, sensname: { k: 'fgSensName', cls: 'warn' },
+  source: { k: 'fgSource', cls: 'clean' }, unref: { k: 'fgUnref', cls: 'clean' },
+  big: { k: 'fgBig', cls: 'clean' }, allow: { k: 'fgAllow', cls: 'ok' }, dup: { k: 'fgDup', cls: '' }
+};
+function reasonText(fl) {
+  const v = Object.assign({}, fl.v);
+  if (v.whatKey) v.what = t(v.whatKey);
+  if (v.nameKey) v.name = t(v.nameKey);
+  return t(fl.k, v);
+}
+function fmtGas(x) {
+  if (x >= 1e6) return (x / 1e6).toFixed(2) + 'M';
+  return fmtInt(Math.round(x));
+}
+
+/* ---------- Doctor result renderer ---------- */
+function renderDoctor() {
+  const an = currentAnalysis; if (!an) return;
+  const box = $('#docResult'); const opts = an.opts;
+  const est0 = estimate(an, new Set());
+  const est1 = estimate(an, excluded);
+  const est = est1;
+  const blocks = an.raw.filter(f => f.flags.some(x => x.sev === 'block'));
+  const allowFiles = an.raw.filter(f => f.flags.some(x => x.type === 'allow'));
+  const allowCount = opts.allowCount != null ? opts.allowCount : allowFiles.length;
+  const isExample = opts.sourceType === 'example';
+  const prevDetails = box.querySelector('details.files');
+  const wasOpen = !!(prevDetails && prevDetails.open);
+  const estBadge = isExample
+    ? (excluded.size ? t('estBadgeAfter') : t('estBadgeBefore'))
+    : (t('estBadgeEst') + (excluded.size ? ' · ' + t('cleanN', { n: excluded.size }) : ''));
+
+  const H = [];
+  const keepOpen = wasOpen;
+  H.push('<div class="card">');
+  H.push('<div class="res-head">');
+  H.push('<span class="chip acc">' + esc(opts.sourceChip || opts.sourceLabel || '') + '</span>');
+  H.push('<span class="chip gold">' + esc(estBadge) + '</span>');
+  if (allowCount) H.push('<span class="chip ok">' + esc(t('gateAllow', { n: allowCount })) + '</span>');
+  if (opts.scanNote) H.push('<span class="chip mono">' + esc(opts.scanNote) + '</span>');
+  H.push('</div>');
+
+  // stat tiles
+  H.push('<div class="stats">');
+  H.push('<div class="stat"><div class="k">' + t('stFiles') + '</div><div class="v">' + fmtInt(est.files) + '</div><div class="s">' + esc(t('stFilesSub', { n: est.unique })) + '</div></div>');
+  H.push('<div class="stat"><div class="k">' + t('stVolume') + '</div><div class="v">' + fmtBytes(est.volume) + '</div><div class="s">' + esc(t('stVolumeSub', { n: est.packs })) + '</div></div>');
+  H.push('<div class="stat"><div class="k">' + t('stPack') + '</div><div class="v">' + fmtBytes(est.packBytes) + '</div><div class="s">' + esc(t('stPackSub')) + '</div></div>');
+  H.push('<div class="stat acc"><div class="k">' + t('stChunks') + '</div><div class="v">' + fmtInt(est.chunks) + '</div><div class="s">' + esc(t('stChunksSub')) + '</div></div>');
+  H.push('<div class="stat"><div class="k">' + t('stTxs') + '</div><div class="v">' + fmtInt(est.txs) + '</div><div class="s">' + esc(t('stTxsSub')) + '</div></div>');
+  H.push('<div class="stat hot"><div class="k">' + t('stGas') + '</div><div class="v">' + fmtOkb(est.okb) + ' <span style="font-size:12px;font-weight:600">OKB</span></div><div class="s">' + esc(t('stGasSub', { rmb: fmtRmb(est.rmb), limit: fmtOkb(est.okbLimit) })) + '</div></div>');
+  H.push('</div>');
+
+  // gate verdict banner
+  if (blocks.length) {
+    H.push('<div class="banner bad"><span class="bi">✕</span><div>' + esc(t('gateBad', { n: blocks.length })) + '</div></div>');
+  } else {
+    H.push('<div class="banner ok"><span class="bi">✓</span><div>' + esc(t('gateOk')) + (allowCount ? ' · ' + esc(t('gateAllow', { n: allowCount })) : '') + '</div></div>');
+  }
+  if (est.over) H.push('<div class="banner bad"><span class="bi">!</span><div>' + esc(t('overLimit')) + '</div></div>');
+
+  // example compare strip
+  if (isExample) H.push(renderExampleCompare(excluded.size > 0));
+  H.push('</div>');
+
+  // gas breakdown + projection
+  H.push('<div class="grid2">');
+  H.push('<div class="card">');
+  H.push('<div class="sec-title">' + t('gasBreakTitle') + '<span class="sub">' + esc(t('gasBreakSub')) + '</span></div>');
+  H.push('<div class="tbl-wrap"><table><thead><tr><th>' + t('colItem') + '</th><th class="num">' + t('colCount') + '</th><th class="num">' + t('colLimit') + '</th><th class="num">' + t('colUsed') + '</th></tr></thead><tbody>');
+  const g = est.g;
+  const row = (label, n, lim, used, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + esc(label) + '</td><td class="num">' + n + '</td><td class="num">' + fmtGas(lim) + '</td><td class="num">' + fmtGas(used) + '</td></tr>';
+  H.push(row(t('itemChunk'), g.chunks, g.chunkLimit, Math.round(g.chunkLimit * CALIB)));
+  H.push(row(t('itemInfo'), 1, g.infoLimit, Math.round(g.infoLimit * CALIB)));
+  H.push(row(t('itemRefs'), 1, g.refs, Math.round(g.refs * CALIB)));
+  H.push(row(t('itemHead'), 1, g.head, Math.round(g.head * CALIB)));
+  H.push(row(t('itemTotal'), est.txs, g.limit, g.used, 'total'));
+  H.push('</tbody></table></div>');
+  H.push('<div class="gas-notes">' + esc(t('txsNote')) + '<br>' + esc(t('gasNote')) + '</div>');
+  H.push('<div class="banner info" style="margin-top:12px"><span class="bi">i</span><div>' + t('feeBanner') + '<br><b>' + esc(t('feeTotal', { okb: fmtOkb(OPEN_FEE_OKB + est.okb), rmb: fmtRmb((OPEN_FEE_OKB + est.okb) * OKB_CNY) })) + '</b></div></div>');
+  H.push('</div>');
+
+  // projection card
+  H.push('<div class="card">');
+  H.push('<div class="sec-title">' + t('projTitle') + '<span class="sub">' + esc(t('projTitleSub')) + '</span></div>');
+  if (excluded.size && est0.okb > 0) {
+    const pctSave = (1 - est1.okb / est0.okb) * 100;
+    const dOkb = est0.okb - est1.okb;
+    H.push('<div class="projection">');
+    H.push('<div class="line">' + t('projNow', { okb: fmtOkb(est0.okb), rmb: fmtRmb(est0.rmb), chunks: est0.chunks, txs: est0.txs }) + '</div>');
+    H.push('<div class="big">' + fmtOkb(est1.okb) + ' OKB <span class="save">' + esc(t('projSave', { pct: pctStr(pctSave), okb: fmtOkb(Math.max(0, dOkb)), rmb: fmtRmb(Math.max(0, dOkb) * OKB_CNY) })) + '</span></div>');
+    H.push('<div class="line">' + t('projLine', { okb: fmtOkb(est1.okb), rmb: fmtRmb(est1.rmb), chunks: est1.chunks, txs: est1.txs, pack: fmtBytes(est1.packBytes) }) + '</div>');
+    H.push('</div>');
+  } else {
+    H.push('<div class="banner info"><span class="bi">i</span><div>' + esc(t('projHint')) + '</div></div>');
+  }
+  H.push('<div class="btnbar"><button class="btn primary" id="dlChecklist" type="button">' + esc(t('btnExportList')) + '</button><button class="btn" id="copyChecklist" type="button">' + esc(t('btnCopyChecklist')) + '</button></div>');
+  H.push('<p class="hint" style="margin-top:9px">' + esc(t('ckHint')) + '</p>');
+  H.push('</div>');
+  H.push('</div>');
+
+  // ---------- flags list ----------
+  H.push('<div class="card" style="margin-top:16px">');
+  H.push('<div class="sec-title">' + t('flagsTitle') + '<span class="sub">' + esc(t('flagsTitleSub')) + '</span></div>');
+  const shown = an.raw.filter(f => f.flags.some(x => x.type !== 'dup'));
+  const sevRank = f => f.flags.some(x => x.sev === 'block') ? 0 : f.flags.some(x => x.clean) ? 1 : 2;
+  shown.sort((a, b) => sevRank(a) - sevRank(b) || b.size - a.size);
+  if (!shown.length) {
+    H.push('<div class="banner ok"><span class="bi">✓</span><div>' + esc(t('flagsNone')) + '</div></div>');
+  } else {
+    H.push('<div class="flags">');
+    for (const f of shown.slice(0, 80)) H.push(flagRowHtml(f, an));
+    H.push('</div>');
+    if (shown.length > 80) H.push('<p class="hint" style="margin-top:8px">' + esc(t('moreFiles', { n: shown.length - 80 })) + '</p>');
+  }
+  H.push('</div>');
+
+  // ---------- all files table ----------
+  const ordered = an.raw.slice().sort((a, b) => (b.flags.some(x => x.type !== 'dup') ? 1 : 0) - (a.flags.some(x => x.type !== 'dup') ? 1 : 0) || b.size - a.size);
+  H.push('<details class="files"><summary><span class="caret">▸</span>' + esc(t('filesTitle')) + ' (' + fmtInt(an.raw.length) + ')</summary><div class="inner"><div class="tbl-wrap"><table><thead><tr><th>' + t('colClean') + '</th><th>' + t('colFlag') + '</th><th>' + t('colPath') + '</th><th class="num">' + t('colSize') + '</th><th class="num">' + t('colPacked') + '</th></tr></thead><tbody>');
+  for (const f of ordered.slice(0, 300)) {
+    const tags = f.flags.filter(x => x.type !== 'dup').map(x => '<span class="tag ' + FLAG_UI[x.type].cls + '">' + esc(t(FLAG_UI[x.type].k)) + '</span>').join(' ');
+    const canClean = f.flags.some(x => x.type !== 'allow' && x.sev !== 'info');
+    H.push('<tr' + (f.flags.some(x => x.clean) && excluded.has(f.path) ? '' : '') + '><td>' + (canClean ? '<input type="checkbox" data-clean="' + esc(f.path) + '"' + (excluded.has(f.path) ? ' checked' : '') + ' style="width:16px;height:16px;accent-color:var(--acc)">' : '<span class="dim">·</span>') + '</td><td>' + (tags || '<span class="dim">—</span>') + '</td><td class="path">' + esc(f.path) + '</td><td class="num">' + fmtBytes(f.size) + '</td><td class="num">' + (isExample ? '—' : fmtBytes(filePacked(f))) + '</td></tr>');
+  }
+  H.push('</tbody></table></div>');
+  if (ordered.length > 300) H.push('<p class="hint" style="margin-top:8px">' + esc(t('moreFiles', { n: ordered.length - 300 })) + '</p>');
+  H.push('</div></details>');
+
+  box.innerHTML = H.join('');
+  box.hidden = false;
+  if (keepOpen) { const d = box.querySelector('details.files'); if (d) d.open = true; }
+  bindDoctorActions();
+}
+
+function flagRowHtml(f, an) {
+  const sev = f.flags.some(x => x.sev === 'block') ? 'block' : f.flags.some(x => x.clean) ? 'clean' : '';
+  const canClean = f.flags.some(x => x.type !== 'allow' && x.sev !== 'info');
+  const tags = f.flags.filter(x => x.type !== 'dup').map(x => '<span class="tag ' + FLAG_UI[x.type].cls + '">' + esc(t(FLAG_UI[x.type].k)) + '</span>').join(' ');
+  const reasons = f.flags.filter(x => x.type !== 'dup').map(reasonText).join(' · ');
+  return '<div class="flag ' + sev + '">' +
+    (canClean ? '<input type="checkbox" data-clean="' + esc(f.path) + '"' + (excluded.has(f.path) ? ' checked' : '') + ' aria-label="clean ' + esc(f.path) + '">' : '<span style="width:17px;flex:none"></span>') +
+    '<div class="fmain"><div class="fpath">' + esc(f.path) + '</div><div class="fmeta">' + tags + '<span class="dim mono" style="font-size:11.5px">' + fmtBytes(f.size) + '</span></div><div class="fwhy">' + esc(reasons) + '</div></div></div>';
+}
+
+function renderExampleCompare(cleaned) {
+  const m = EXAMPLE.measured;
+  const gB = gasBreakdown(m.before.packBytes);
+  const okbA = m.after.gasUsed * GAS_PRICE / 1e18;
+  const okbB = gB.okbLimit;
+  const arrow = '<span style="color:var(--dim);padding:0 4px">→</span>';
+  const cell = (label, v, cls) => '<div style="flex:1 1 140px;min-width:0"><div class="dim" style="font-size:11px;font-weight:700;letter-spacing:.3px">' + esc(label) + '</div><div class="mono" style="font-size:17px;font-weight:800;' + (cls || '') + '">' + v + '</div></div>';
+  return '<div style="margin-top:14px;border:1px solid color-mix(in srgb, var(--gold) 45%, var(--line));border-radius:13px;padding:13px 14px;background:linear-gradient(120deg, var(--goldSoft), transparent 60%), var(--card2)">' +
+    '<div class="sec-title" style="margin-bottom:8px">' + esc(t('cmpTitle')) + '<span class="sub">' + esc(t('cmpSub')) + '</span></div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center">' +
+    cell(t('cmpBefore') + ' · 1.82 MB', '78 ' + esc(t('unitChunks')) + ' · 81 ' + esc(t('unitTxs')), '') + arrow +
+    cell(t('cmpAfter') + ' · 186 KB', '8 ' + esc(t('unitChunks')) + ' · 11 ' + esc(t('unitTxs')), 'color:var(--ok)') + arrow +
+    cell(t('cmpGas'), fmtOkb(okbB) + ' → ' + fmtOkb(okbA) + ' OKB', 'color:var(--gold)') +
+    '<div class="chip ok" style="flex:none">' + esc(t('cmpSave')) + '</div>' +
+    '</div>' +
+    (cleaned ? '<div class="hint" style="margin-top:8px">' + esc(t('cmpNowAfter')) + '</div>' : '') +
+    '</div>';
+}
+
+/* ---------- checklist export ---------- */
+function buildChecklistText() {
+  const an = currentAnalysis; if (!an) return '';
+  const opts = an.opts;
+  const est0 = estimate(an, new Set()), est1 = estimate(an, excluded);
+  const L = [];
+  L.push(t('ckTitle'));
+  L.push(t('ckTime', { time: new Date().toLocaleString(LANG === 'zh' ? 'zh-CN' : 'en-US'), source: opts.sourceLabel || opts.sourceType }));
+  L.push(t('ckSummary', { files: est0.files, vol: fmtBytes(est0.volume), pack: fmtBytes(est0.packBytes), chunks: est0.chunks, txs: est0.txs, okb: fmtOkb(est0.okb), rmb: fmtRmb(est0.rmb) }));
+  if (excluded.size) {
+    const pctSave = est0.okb > 0 ? (1 - est1.okb / est0.okb) * 100 : 0;
+    L.push(t('ckAfter', { pack: fmtBytes(est1.packBytes), chunks: est1.chunks, txs: est1.txs, okb: fmtOkb(est1.okb), pct: pctStr(pctSave) }));
+  }
+  L.push('');
+  const sec = (title, list) => { L.push(title); if (!list.length) L.push('  ' + t('ckNone')); list.forEach(x => L.push('  - ' + x)); L.push(''); };
+  const blockFiles = an.raw.filter(f => f.flags.some(x => x.sev === 'block'));
+  const cleanFiles = an.raw.filter(f => f.flags.some(x => x.type !== 'allow' && x.sev === 'block') || f.flags.some(x => ['unref', 'source'].includes(x.type)) || (f.flags.some(x => x.type === 'big') && excluded.has(f.path)));
+  const warnFiles = an.raw.filter(f => f.flags.some(x => x.type === 'privacy' || x.type === 'sensname' || x.type === 'big'));
+  sec(t('ckSec1'), blockFiles.map(f => f.path + '  —  ' + f.flags.filter(x => x.sev === 'block').map(reasonText).join(' ; ')));
+  sec(t('ckSec2'), cleanFiles.map(f => f.path + ' (' + fmtBytes(f.size) + ')  —  ' + f.flags.filter(x => x.clean).map(reasonText).join(' ; ')));
+  sec(t('ckSec3'), warnFiles.map(f => f.path + '  —  ' + f.flags.filter(x => ['privacy', 'sensname', 'big'].includes(x.type)).map(reasonText).join(' ; ')));
+  const rules = ['.env', '*.pem', '*.key', 'node_modules/', 'dist/', 'build/', '.DS_Store'];
+  for (const f of an.raw) for (const fl of f.flags) {
+    if (fl.type === 'artifact') { if (fl.code === 'dir') rules.push(fl.v.dir + '*'); else if (fl.code === 'ext') rules.push('*' + fl.v.ext); }
+    if (fl.type === 'unref' || fl.type === 'source') rules.push(f.path);
+  }
+  L.push(t('ckSec4'));
+  Array.from(new Set(rules)).forEach(r => L.push('  ' + r)); L.push('');
+  L.push(t('ckHistory')); L.push(''); L.push(t('ckPush')); L.push(''); L.push(t('ckFooter'));
+  return L.join('\n');
+}
+function bindDoctorActions() {
+  const dl = $('#dlChecklist'); if (dl) dl.onclick = () => { const txt = buildChecklistText(); dlText('tapegit-slim-checklist.txt', txt); toast(t('downloaded', { name: 'tapegit-slim-checklist.txt' })); };
+  const cp = $('#copyChecklist'); if (cp) cp.onclick = async () => { const ok = await copyText(buildChecklistText()); toast(ok ? t('copied') : t('copyFail')); };
+}
+// checkbox changes (delegated on the result container)
+document.addEventListener('change', e => {
+  const cb = e.target.closest ? e.target.closest('#docResult input[data-clean]') : null;
+  if (!cb) return;
+  const p = cb.getAttribute('data-clean');
+  if (cb.checked) excluded.add(p); else excluded.delete(p);
+  renderDoctor();
+});
+
+/* ---------- analysis drivers ---------- */
+function setAnalysis(an, statusHtml) {
+  currentAnalysis = an;
+  if (an.opts.sourceType === 'example') excluded = new Set();
+  else excluded = new Set(an.raw.filter(f => f.flags.some(x => x.clean)).map(f => f.path));
+  setStatus('ok', statusHtml);
+  renderDoctor();
+  try { const r = $('#docResult'); if (r && r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+}
+
+async function loadExample() {
+  setStatus('busy', t('loading', { name: 'TapeSentinel' }));
+  await new Promise(r => setTimeout(r, 30));
+  const raw = EXAMPLE.files.map(e => ({ path: e.p, size: e.s, u8: null, defl: null, sha: 'ex:' + e.p, bin: BIN_EXT.has(extOf(e.p)) || e.p.endsWith('.tapegitallow') }));
+  const an = await buildAnalysis(raw, {
+    sourceType: 'example', sourceName: 'TapeSentinel 4.2.499', sourceLabel: 'TapeSentinel (4.2.499)',
+    sourceChip: t('resChipExample'), allow: [], allowCount: EXAMPLE.allowCount,
+    unreferenced: new Set(EXAMPLE.measured.dropPaths), measured: EXAMPLE.measured,
+    scanNote: ''
+  });
+  setAnalysis(an, esc(t('exLoaded')));
+}
+
+/* ---------- GitHub loader ---------- */
+function parseGithubUrl(v) {
+  v = String(v || '').trim();
+  let m = v.match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)(?:\/tree\/([^\/\s?#]+)[^\s]*)?[?#]?.*$/i);
+  if (m) return { owner: m[1], repo: m[2].replace(/\.git$/, ''), branch: m[3] || null };
+  m = v.match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/);
+  if (m) return { owner: m[1], repo: m[2].replace(/\.git$/, ''), branch: null };
+  return null;
+}
+function ghHeaders() { return { 'Accept': 'application/vnd.github+json' }; }
+function ghRateLimited(r) { return r.status === 429 || (r.status === 403 && r.headers.get('x-ratelimit-remaining') === '0'); }
+async function loadGithub(url) {
+  const p = parseGithubUrl(url);
+  if (!p) { setStatus('err', esc(t('errGithub', { msg: 'URL' }))); return; }
+  const full = p.owner + '/' + p.repo;
+  setStatus('busy', esc(t('loading', { name: full })));
+  $('#ghBtn').disabled = true;
+  try {
+    const rh = await fetch('https://api.github.com/repos/' + encodeURIComponent(p.owner) + '/' + encodeURIComponent(p.repo), { headers: ghHeaders() });
+    if (ghRateLimited(rh)) { setStatus('err', esc(t('errRate'))); return; }
+    if (!rh.ok) { let msg = rh.status + ' ' + rh.statusText; try { const j = await rh.json(); if (j.message) msg = j.message; } catch (e) {} setStatus('err', esc(t('errGithub', { msg }))); return; }
+    const repo = await rh.json();
+    const branch = p.branch || repo.default_branch || 'main';
+    const th = await fetch('https://api.github.com/repos/' + encodeURIComponent(p.owner) + '/' + encodeURIComponent(p.repo) + '/git/trees/' + encodeURIComponent(branch) + '?recursive=1', { headers: ghHeaders() });
+    if (ghRateLimited(th)) { setStatus('err', esc(t('errRate'))); return; }
+    if (!th.ok) { let msg = th.status + ' ' + th.statusText; try { const j = await th.json(); if (j.message) msg = j.message; } catch (e) {} setStatus('err', esc(t('errGithub', { msg }))); return; }
+    const tree = await th.json();
+    let blobs = (tree.tree || []).filter(e => e.type === 'blob');
+    if (!blobs.length) { setStatus('err', esc(t('errEmpty'))); return; }
+    if (blobs.length > 3000) { setStatus('err', esc(t('errMany', { n: blobs.length }))); return; }
+    setStatus('busy', esc(t('loadingGithubFiles', { n: blobs.length })));
+
+    // download raw bodies (≤ 2.5 MB, up to 160 files) for deflate size + content scanning
+    const MAX_BODY = 2500000, MAX_FETCH = 160;
+    const toFetch = blobs.filter(b => (b.size || 0) <= MAX_BODY).slice(0, MAX_FETCH);
+    const bodyMap = new Map();
+    await pool(toFetch, 6, async b => {
+      try {
+        const u = 'https://raw.githubusercontent.com/' + p.owner + '/' + p.repo + '/' + encodeURIComponent(branch) + '/' + b.path.split('/').map(encodeURIComponent).join('/');
+        const r = await fetch(u);
+        if (r.ok) bodyMap.set(b.path, new Uint8Array(await r.arrayBuffer()));
+      } catch (e) {}
+    });
+
+    const raw = [];
+    for (const b of blobs) {
+      const u8 = bodyMap.get(b.path) || null;
+      const bin = u8 ? (hasNul(u8) || BIN_EXT.has(extOf(b.path))) : BIN_EXT.has(extOf(b.path));
+      raw.push({ path: b.path, size: b.size || (u8 ? u8.length : 0), u8, defl: null, sha: b.sha || null, bin });
+    }
+    await attachDeflate(raw);
+    const unreferenced = computeUnreferenced(raw);
+    let scanned = raw.filter(f => f.u8).length;
+    let truncNote = tree.truncated ? ' · tree truncated' : '';
+    let note = t('scanNoteGithub', { scanned, total: raw.length }) + truncNote;
+    const an = await buildAnalysis(raw, {
+      sourceType: 'github', sourceName: full + '@' + branch, sourceLabel: 'GitHub ' + full,
+      sourceChip: t('resChipGithub', { repo: full, branch }), unreferenced: unreferenced.set,
+      allow: unreferenced.allow, scanNote: note
+    });
+    if (unreferenced.partial) an.opts.scanNote = note + ' · refs partial';
+    an.opts.scanNote = an.opts.scanNote || note;
+    setAnalysis(an, esc(t('ghLoaded', { repo: full, branch, n: raw.length })));
+  } catch (e) {
+    setStatus('err', esc(t('errGithub', { msg: (e && e.message) || String(e) })));
+  } finally {
+    $('#ghBtn').disabled = false;
+  }
+}
+
+/* deflate sizes, computed once per unique content hash (shared by GitHub & local) */
+async function attachDeflate(raw) {
+  const cache = new Map();
+  await pool(raw, 4, async f => {
+    if (!f.u8) { f.defl = null; return; }
+    if (!f.sha) f.sha = await sha256hex(f.u8);
+    let p = cache.get(f.sha);
+    if (!p) { p = deflateSize(f.u8); cache.set(f.sha, p); }
+    f.defl = await p;
+  });
+}
+
+/* ---------- unreferenced images + .tapegitallow extraction ---------- */
+const USED_PATTERNS = b => [
+  new RegExp('(?:src|href|srcset)\\s*=\\s*["\'][^"\']*' + b, 'i'),
+  new RegExp('url\\(\\s*["\']?[^)"\']*' + b, 'i'),
+  new RegExp('\\]\\([^)\\n]*' + b, 'i'),
+  new RegExp('["\'](?:[^"\'\\n]*/)?' + b + '["\']', 'i'),
+  new RegExp('(?:import|require\\s*\\(|fetch\\s*\\()[^;\\n]*' + b, 'i')
+];
+function usedInCorpus(basename, corpus) {
+  const b = basename.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pats = USED_PATTERNS(b);
+  for (const re of pats) { if (re.test(corpus)) return true; }
+  return false;
+}
+function computeUnreferenced(raw) {
+  // allowlist from .tapegitallow
+  let allow = [];
+  const af = raw.find(f => f.path === '.tapegitallow' && f.u8);
+  if (af) {
+    try {
+      allow = new TextDecoder().decode(af.u8).split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+    } catch (e) {}
+  }
+  // text corpus (bounded to ~6 MB to stay snappy)
+  let corpus = '', total = 0, partial = false; const LIMIT = 6000000;
+  const dec = new TextDecoder('utf-8', { fatal: false });
+  for (const f of raw) {
+    if (!f.u8 || f.bin || f.size > 1500000) continue;
+    if (total + f.size > LIMIT) { partial = true; continue; }
+    try { corpus += '\n' + dec.decode(f.u8); total += f.size; } catch (e) {}
+  }
+  const set = new Set();
+  for (const f of raw) {
+    if (!IMG_EXT.has(extOf(f.path))) continue;
+    if (!usedInCorpus(baseOf(f.path), corpus)) set.add(f.path);
+  }
+  return { set, allow, partial };
+}
+
+/* ---------- raw -> analysis for local files (folder / zip already in memory) ---------- */
+async function analyzeLocalEntries(entries, meta) {
+  // entries: [{path, u8, size}]
+  if (!entries.length) { setStatus('err', esc(t('errEmpty'))); return; }
+  if (entries.length > 3000) { setStatus('err', esc(t('errMany', { n: entries.length }))); return; }
+  const totalBytes = entries.reduce((s, e) => s + e.size, 0);
+  if (totalBytes > 120 * 1048576) { setStatus('err', esc(t('errBigTotal'))); return; }
+  const raw = entries.map(e => ({ path: e.path, size: e.size, u8: e.u8 || null, defl: null, sha: e.sha || null, bin: e.u8 ? (hasNul(e.u8) || BIN_EXT.has(extOf(e.path))) : BIN_EXT.has(extOf(e.path)) }));
+  setStatus('busy', esc(t('loadingScan', { n: raw.length })));
+  await attachDeflate(raw);
+  const ur = computeUnreferenced(raw);
+  let scanNote = meta.skippedGit ? t('scanNoteLocal', { n: meta.skippedGit }) : '';
+  if (meta.scanNote) scanNote = (scanNote ? scanNote + ' · ' : '') + meta.scanNote;
+  const an = await buildAnalysis(raw, {
+    sourceType: meta.type, sourceName: meta.name, sourceLabel: meta.name,
+    sourceChip: meta.chip, unreferenced: ur.set, allow: ur.allow, scanNote
+  });
+  setAnalysis(an, esc(t('localLoaded', { n: raw.length, vol: fmtBytes(totalBytes) })));
+}
+
+function stripCommonRoot(entries) {
+  if (!entries.length) return entries;
+  let first = null, common = true;
+  for (const e of entries) {
+    const i = e.path.indexOf('/');
+    if (i < 0) { common = false; break; }
+    const seg = e.path.slice(0, i);
+    if (first === null) first = seg; else if (seg !== first) { common = false; break; }
+  }
+  if (!common || !first) return entries;
+  return entries.map(e => Object.assign({}, e, { path: e.path.slice(first.length + 1) })).filter(e => e.path);
+}
+function filterGitDir(entries) {
+  let skipped = 0;
+  const out = [];
+  for (const e of entries) {
+    const parts = e.path.split('/');
+    if (parts.includes('.git')) { skipped++; continue; }
+    if (!e.path || e.path.endsWith('/')) continue;
+    out.push(e);
+  }
+  return { out, skipped };
+}
+
+/* ---------- local folder input / drag-drop ---------- */
+async function handleFileEntries(entries) {
+  // entries: [{path, file}] or [{path, u8, size}]
+  let list = entries.map(e => e.file ? { path: e.path, file: e.file, size: e.file.size || 0 } : e);
+  list = stripCommonRoot(list);
+  const fg = filterGitDir(list); list = fg.out;
+  if (!list.length) { setStatus('err', esc(t('errEmpty'))); return; }
+  if (list.length > 3000) { setStatus('err', esc(t('errMany', { n: list.length }))); return; }
+  setStatus('busy', esc(t('loadingScan', { n: list.length })));
+  await new Promise(r => setTimeout(r, 20));
+  const out = new Array(list.length);
+  await pool(list, 6, async (e, i) => {
+    if (e.u8) { out[i] = { path: e.path, u8: e.u8, size: e.size || e.u8.length, sha: e.sha || null }; return; }
+    if (e.size > OVERSIZE) { out[i] = { path: e.path, u8: null, size: e.size }; return; }
+    try {
+      const ab = await e.file.arrayBuffer();
+      out[i] = { path: e.path, u8: new Uint8Array(ab), size: ab.byteLength };
+    } catch (err) { out[i] = { path: e.path, u8: null, size: e.size }; }
+  });
+  await analyzeLocalEntries(out, { type: 'local', name: 'local', chip: t('resChipLocal', { n: out.length }), skippedGit: fg.skipped });
+}
+
+function entriesFromFileList(files) {
+  const out = [];
+  for (const f of files) {
+    const p = (f.webkitRelativePath || f.name || '').replace(/\\/g, '/');
+    if (!p) continue;
+    out.push({ path: p, file: f });
+  }
+  return out;
+}
+
+async function readDropEntry(entry, prefix) {
+  if (!entry) return [];
+  if (entry.isFile) {
+    return await new Promise(res => entry.file(f => res([{ path: prefix + entry.name, file: f }]), () => res([])));
+  }
+  if (entry.isDirectory) {
+    const reader = entry.createReader();
+    const acc = [];
+    for (;;) {
+      const batch = await new Promise(res => reader.readEntries(e => res(e || []), () => res([])));
+      if (!batch.length) break;
+      for (const ch of batch) { const sub = await readDropEntry(ch, prefix + entry.name + '/'); for (const x of sub) acc.push(x); }
+    }
+    return acc;
+  }
+  return [];
+}
+
+/* ---------- minimal ZIP reader (store + deflate via DecompressionStream) ---------- */
+async function unzip(buf) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  if (buf.byteLength < 22) throw new Error('too small');
+  let eocd = -1;
+  const minPos = Math.max(0, buf.byteLength - 22 - 65535);
+  for (let i = buf.byteLength - 22; i >= minPos; i--) { if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
+  if (eocd < 0) throw new Error('no EOCD');
+  const count = dv.getUint16(eocd + 10, true);
+  const cdOff = dv.getUint32(eocd + 16, true);
+  if (cdOff === 0xffffffff || count === 0xffff) throw new Error('ZIP64 unsupported');
+  let p = cdOff; const out = [];
+  const utf8 = new TextDecoder('utf-8');
+  for (let n = 0; n < count; n++) {
+    if (p + 46 > buf.byteLength || dv.getUint32(p, true) !== 0x02014b50) break;
+    const flags = dv.getUint16(p + 8, true);
+    const method = dv.getUint16(p + 10, true);
+    const csize = dv.getUint32(p + 20, true);
+    const usize = dv.getUint32(p + 24, true);
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    const lho = dv.getUint32(p + 42, true);
+    const nameBytes = buf.subarray(p + 46, p + 46 + nlen);
+    let name;
+    try { name = new TextDecoder('utf-8', { fatal: (flags & 0x800) !== 0 }).decode(nameBytes); } catch (e) { name = latin1(nameBytes, 1024); }
+    p += 46 + nlen + elen + clen;
+    if (name.endsWith('/')) continue;
+    name = name.replace(/\\/g, '/');
+    if (csize === 0xffffffff || usize === 0xffffffff || lho === 0xffffffff) throw new Error('ZIP64 unsupported');
+    if (lho + 30 > buf.byteLength || dv.getUint32(lho, true) !== 0x04034b50) throw new Error('bad local header');
+    const nl2 = dv.getUint16(lho + 26, true), el2 = dv.getUint16(lho + 28, true);
+    const dataOff = lho + 30 + nl2 + el2;
+    const data = buf.subarray(dataOff, dataOff + csize);
+    let u8;
+    if (method === 0) u8 = data.slice();
+    else if (method === 8) u8 = await inflateRaw(data);
+    else { continue; } // unsupported method → skip
+    out.push({ path: name, u8, size: u8.length });
+    if (out.length > 3000) throw new Error('too many entries');
+  }
+  return out;
+}
+async function handleZipFile(file) {
+  setStatus('busy', esc(t('loadingZip', { name: file.name })));
+  await new Promise(r => setTimeout(r, 20));
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    let entries = await unzip(buf);
+    entries = stripCommonRoot(entries);
+    const fg = filterGitDir(entries); entries = fg.out;
+    if (!entries.length) { setStatus('err', esc(t('errEmpty'))); return; }
+    await analyzeLocalEntries(entries, { type: 'zip', name: file.name, chip: t('resChipZip', { name: file.name }), skippedGit: fg.skipped });
+  } catch (e) {
+    setStatus('err', esc(t('errZip', { msg: (e && e.message) || String(e) })));
+  }
+}
+
+/* ==========================================================================
+   Part 3: Trust Badge Studio · on-chain verify · theme / lang / init
+   ========================================================================== */
+const XLAYER = {
+  rpc: 'https://rpc.xlayer.tech', chainId: 196,
+  factory: '0x1f09daefa827f02cbb40967cc91b259763760761',
+  opener: '0x536add8f30f03b69f6fbf29d425a816a0dc50106',
+  registry: '0xd6efb7adcc9c83dc4924ad56f6a8e4e969b9adb6',
+  refs: '0x29a46c3c3a29065551e6ae7fc3070fc600db9adb',
+  projects: '0x919fdcfe7d46419a56a22a8753f89eb53ea639d8'
+};
+const SIG = { cpuAt: '0x4bc7cbbd', accountOf: '0x0c1905e5', isOpened: '0x8b508494', ownerOf: '0x6352211e', projects: '0x840e78fd', refsCount: '0x05d85eda', refsHead: '0xbda4fec5', paths: '0x599e4610' };
+const encAddr = a => a.replace(/^0x/, '').toLowerCase().padStart(64, '0');
+const encUint = n => BigInt(n).toString(16).padStart(64, '0');
+const hexWord = (h, i) => h.slice(2 + i * 64, 2 + (i + 1) * 64);
+const hexToNum = w => Number(BigInt('0x' + w));
+function decodeAbiString(h) {
+  if (!h || h === '0x' || h.length < 130) return '';
+  const off = hexToNum(hexWord(h, 0)) / 32; const len = hexToNum(hexWord(h, off));
+  const start = 2 + (off + 1) * 64;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) bytes[i] = parseInt(h.slice(start + i * 2, start + i * 2 + 2), 16);
+  try { return new TextDecoder().decode(bytes); } catch (e) { return ''; }
+}
+function decodeAbiStringArray(h) {
+  if (!h || h === '0x') return [];
+  const base = hexToNum(hexWord(h, 0)) / 32; const n = hexToNum(hexWord(h, base)); const out = [];
+  for (let k = 0; k < n; k++) {
+    const at = base + 1 + hexToNum(hexWord(h, base + 1 + k)) / 32;
+    const len = hexToNum(hexWord(h, at)); const st = 2 + (at + 1) * 64;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = parseInt(h.slice(st + i * 2, st + i * 2 + 2), 16);
+    out.push(new TextDecoder().decode(bytes));
+  }
+  return out;
+}
+async function rpcCall(to, data) {
+  const res = await fetch(XLAYER.rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to, data }, 'latest'] }) });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = await res.json();
+  if (j.error) { const e = new Error(j.error.message || 'revert'); e.revert = true; throw e; }
+  return j.result;
+}
+function parseRepoId(v) {
+  v = String(v || '').trim();
+  const m = v.match(/(\d+)\.(\d+)\.(\d+)/);
+  if (!m) return null;
+  return { text: m[0], id: Number(m[1]), mid: Number(m[2]), cpu: Number(m[3]) };
+}
+function shortAddr(a) { return a ? a.slice(0, 6) + '…' + a.slice(-4) : ''; }
+
+let verifySeq = 0;
+let verifyData = null;
+function renderVerify() {
+  const box = $('#verifyBox'); if (!box) return;
+  if (!verifyData) { box.hidden = true; return; }
+  box.hidden = false; box.className = 'verify';
+  const d = verifyData;
+  const head = '<div class="vh"><span>' + esc(t('bdVerifyHead')) + '</span><span class="mono">' + esc(d.pid ? d.pid.text + (d.ms != null ? ' · ' + d.ms + ' ms' : '') : '') + '</span></div>';
+  if (d.state === 'loading') { box.innerHTML = head + '<div class="vrow"><span class="vi y">…</span><div class="vt">' + esc(t('bdVerifying')) + '</div></div>'; return; }
+  if (d.state === 'format') { box.classList.add('bad'); box.innerHTML = head + '<div class="vrow"><span class="vi x">✕</span><div class="vt">' + esc(t('vFormat')) + '</div></div>'; return; }
+  if (d.state === 'nocpu') { box.classList.add('bad'); box.innerHTML = head + '<div class="vrow"><span class="vi x">✕</span><div class="vt">' + esc(t('vNoCpu', { cpu: d.pid.cpu })) + '</div></div>'; return; }
+  if (d.state === 'error') { box.classList.add('bad'); box.innerHTML = head + '<div class="vrow"><span class="vi x">✕</span><div class="vt">' + esc(t('vErr', { msg: d.msg })) + '</div></div>'; return; }
+  const r = d.res; const R = [head];
+  const rurl = 'https://tapegit.com/repo.html?r=' + d.pid.text;
+  const dateStr = r.createdAt ? new Date(r.createdAt * 1000).toLocaleString(LANG === 'zh' ? 'zh-CN' : 'en-US', { hour12: false }) : '';
+  R.push('<div class="vrow"><span class="vi ' + (r.opened ? 'y' : 'x') + '">' + (r.opened ? '✓' : '✕') + '</span><div class="vt"><b>' + esc(r.opened ? t('vContainerOk') : t('vContainerNo')) + '</b><br><span class="mono">' + esc(t('vAddrs', { c: shortAddr(r.container), k: shortAddr(r.circuits) })) + '</span></div></div>');
+  if (r.opened) {
+    R.push('<div class="vrow"><span class="vi ' + (r.reg ? 'y' : 'n') + '">' + (r.reg ? '✓' : '!') + '</span><div class="vt"><b>' + esc(r.reg ? t('vProjectOk') : t('vProjectNo')) + '</b>' + (r.reg && dateStr ? '<br><span class="mono">' + esc(t('vCreated', { date: dateStr })) + '</span>' : '') + '</div></div>');
+    if (r.reg) R.push('<div class="vrow"><span class="vi y">✓</span><div class="vt"><span class="mono">' + esc(t('vMeta', { id: r.id != null ? r.id : d.pid.id, cpu: r.cpu != null ? r.cpu : d.pid.cpu, forks: r.forks, state: r.raised ? t('vStateOn') : t('vStateOff') })) + '</span></div></div>');
+    if (r.owner) R.push('<div class="vrow"><span class="vi y">✓</span><div class="vt"><b>' + esc(t('vOwner')) + '</b> <span class="mono">' + esc(shortAddr(r.owner)) + '</span></div></div>');
+    if (r.refCount > 0) R.push('<div class="vrow"><span class="vi y">✓</span><div class="vt"><span class="mono">' + esc(t('vRefs', { n: r.refCount, head: r.head || '—', files: r.fileCount })) + '</span></div></div>');
+    else R.push('<div class="vrow"><span class="vi n">!</span><div class="vt">' + esc(t('vNoRefs')) + '</div></div>');
+    R.push('<div class="vrow"><span class="vi y">↗</span><div class="vt"><a href="' + esc(rurl) + '" target="_blank" rel="noopener">' + esc(t('vOpenRepo')) + '</a> <span class="mono dim">' + esc('tape://' + d.pid.text + '.tape') + '</span></div></div>');
+    box.classList.add(r.reg ? 'good' : '');
+  } else {
+    box.classList.add('bad');
+  }
+  box.innerHTML = R.join('');
+}
+async function verifyRepo() {
+  const pid = parseRepoId(badgeState.repoId);
+  const seq = ++verifySeq;
+  if (!pid) { verifyData = { state: 'format' }; renderVerify(); return; }
+  verifyData = { state: 'loading', pid }; renderVerify();
+  const t0 = performance.now();
+  try {
+    let circuitsHex;
+    try { circuitsHex = await rpcCall(XLAYER.factory, SIG.cpuAt + encUint(pid.cpu)); } catch (e) { circuitsHex = null; }
+    const circuits = circuitsHex ? ('0x' + circuitsHex.slice(-40)) : '0x' + '0'.repeat(40);
+    if (!circuitsHex || /^0x0{40}$/.test(circuits)) { if (seq !== verifySeq) return; verifyData = { state: 'nocpu', pid }; renderVerify(); return; }
+    const container = '0x' + (await rpcCall(XLAYER.opener, SIG.accountOf + encAddr(circuits) + encUint(pid.id))).slice(-40);
+    const opened = BigInt(await rpcCall(XLAYER.opener, SIG.isOpened + encAddr(circuits) + encUint(pid.id))) === 1n;
+    let owner = null;
+    try { owner = '0x' + hexWord(await rpcCall(circuits, SIG.ownerOf + encUint(pid.id)), 0).slice(24); } catch (e) {}
+    let proj = null;
+    try {
+      const ph = await rpcCall(XLAYER.projects, SIG.projects + encAddr(container));
+      if (ph && ph !== '0x' && ph.length >= 2 + 64 * 11) {
+        proj = { exists: hexToNum(hexWord(ph, 2)) === 1, raised: hexToNum(hexWord(ph, 3)) === 1, createdAt: hexToNum(hexWord(ph, 4)), forks: hexToNum(hexWord(ph, 5)), cpu: hexToNum(hexWord(ph, 8)), id: hexToNum(hexWord(ph, 9)) };
+      }
+    } catch (e) {}
+    let refCount = 0, head = '', fileCount = 0;
+    try { refCount = hexToNum(hexWord(await rpcCall(XLAYER.refs, SIG.refsCount + encAddr(container)), 0)); } catch (e) {}
+    try { head = decodeAbiString(await rpcCall(XLAYER.refs, SIG.refsHead + encAddr(container))); } catch (e) {}
+    try { fileCount = decodeAbiStringArray(await rpcCall(XLAYER.registry, SIG.paths + encAddr(container))).length; } catch (e) {}
+    if (seq !== verifySeq) return;
+    verifyData = { state: 'ok', pid, ms: Math.round(performance.now() - t0), res: { circuits, container, opened, owner, reg: !!(proj && proj.exists), createdAt: proj ? proj.createdAt : 0, forks: proj ? proj.forks : 0, raised: proj ? proj.raised : false, cpu: proj ? proj.cpu : null, id: proj ? proj.id : null, refCount, head, fileCount } };
+    renderVerify();
+  } catch (e) {
+    if (seq !== verifySeq) return;
+    verifyData = { state: 'error', pid, msg: (e && e.message) || String(e) };
+    renderVerify();
+  }
+}
+
+/* ---------- badge styles & palette ---------- */
+const BADGE_STYLES = {
+  flat: { bg: '#ffffff', bg2: '#eef3fa', ink: '#0f172a', sub: '#4c5a72', acc: '#2563eb', chipBg: '#eaf1ff', chipLine: '#b9d0ff', font: '-apple-system,BlinkMacSystemFont,\'Segoe UI\',\'PingFang SC\',\'Noto Sans SC\',sans-serif', mono: 'ui-monospace,\'SF Mono\',Menlo,Consolas,monospace' },
+  cyber: { bg: '#040a0f', bg2: '#0a1b23', ink: '#e7fffb', sub: '#63bcc2', acc: '#3dffd0', chipBg: '#0a232a', chipLine: '#1f5e68', font: 'ui-monospace,\'SF Mono\',Menlo,Consolas,monospace', mono: 'ui-monospace,\'SF Mono\',Menlo,Consolas,monospace' },
+  gold: { bg: '#0b0906', bg2: '#1d1508', ink: '#f8eed6', sub: '#c2a86f', acc: '#e9c46a', chipBg: '#241a0b', chipLine: '#7d6228', font: '\'Songti SC\',\'Noto Serif SC\',\'Source Han Serif SC\',Georgia,\'Times New Roman\',serif', mono: 'ui-monospace,\'SF Mono\',Menlo,Consolas,monospace' }
+};
+const STYLE_KEYS = ['flat', 'cyber', 'gold'];
+function hexToRgb(h) { h = String(h || '#000000').replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function rgbToHex(r, g, b) { const f = x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0'); return '#' + f(r) + f(g) + f(b); }
+function mixColor(a, b, tt) { const A = hexToRgb(a), B = hexToRgb(b); return rgbToHex(A[0] + (B[0] - A[0]) * tt, A[1] + (B[1] - A[1]) * tt, A[2] + (B[2] - A[2]) * tt); }
+function lumOf(h) { const c = hexToRgb(h); return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255; }
+function badgePalette(styleKey, colors) {
+  colors = colors || {};
+  const base = BADGE_STYLES[styleKey] || BADGE_STYLES.cyber;
+  const p = Object.assign({}, base);
+  if (colors.acc) p.acc = colors.acc;
+  if (colors.bg) p.bg = colors.bg;
+  if (colors.ink) p.ink = colors.ink;
+  p.bg2 = colors.bg ? mixColor(p.bg, p.acc, 0.12) : p.bg2;
+  p.line = mixColor(p.acc, p.bg, 0.52);
+  p.chipBg = colors.bg ? mixColor(p.bg, p.acc, 0.16) : p.chipBg;
+  p.chipLine = colors.acc || colors.bg ? mixColor(p.acc, p.bg, 0.45) : p.chipLine;
+  p.sub = colors.ink ? mixColor(p.ink, p.bg, 0.34) : p.sub;
+  p.accInk = lumOf(p.acc) > 0.55 ? '#06100f' : '#ffffff';
+  return p;
+}
+let badgeUidN = 0;
+function truncChars(s, n) { s = String(s == null ? '' : s); return Array.from(s).length > n ? Array.from(s).slice(0, n - 1).join('') + '…' : s; }
+function textW(s, size, mono) { let w = 0; for (const ch of String(s)) { const c = ch.codePointAt(0); w += c > 0x2e80 ? size * 1.02 : (mono ? size * 0.62 : size * 0.56); } return w; }
+function fitChars(s, maxW, size, mono) { let t = String(s); while (t.length > 1 && textW(t, size, mono) > maxW) t = truncChars(t, Array.from(t).length - 1); return t; }
+
+function buildBadgeSvg(o) {
+  const p = badgePalette(o.style, o.colors);
+  const W = 480, H = 124, uid = 'tb' + (++badgeUidN);
+  const isCyber = o.style === 'cyber', isGold = o.style === 'gold';
+  const idText = truncChars(o.id || '0.0.0', 14);
+  const name = fitChars(o.name || 'Untitled', 258, 22, isCyber);
+  const tags = (o.tags || []).slice(0, 4).map(x => truncChars(x, 15));
+  const esc2 = esc;
+  const parts = [];
+  parts.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="TapeGit ' + esc2(idText) + ' ' + esc2(name) + '">');
+  parts.push('<title>' + esc2(name) + ' · TapeGit ' + esc2(idText) + (tags.length ? ' · ' + esc2(tags.join(' · ')) : '') + '</title>');
+  parts.push('<defs>');
+  parts.push('<linearGradient id="' + uid + 'bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + p.bg + '"/><stop offset="1" stop-color="' + p.bg2 + '"/></linearGradient>');
+  if (isGold) parts.push('<linearGradient id="' + uid + 'bd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + p.acc + '"/><stop offset=".5" stop-color="' + mixColor(p.acc, '#5f4614', 0.65) + '"/><stop offset="1" stop-color="' + p.acc + '"/></linearGradient>');
+  if (isCyber) {
+    parts.push('<pattern id="' + uid + 'gd" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="' + p.acc + '" stroke-opacity=".11" stroke-width="1"/></pattern>');
+    parts.push('<pattern id="' + uid + 'sc" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 1H4" stroke="' + p.ink + '" stroke-opacity=".04" stroke-width="1"/></pattern>');
+  }
+  parts.push('<clipPath id="' + uid + 'cp"><rect x="1" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="15"/></clipPath>');
+  parts.push('</defs>');
+  // base plate
+  parts.push('<rect x="1" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="15" fill="url(#' + uid + 'bg)" stroke="' + (isGold ? 'url(#' + uid + 'bd)' : p.line) + '" stroke-width="' + (isGold ? 2 : 1.5) + '"/>');
+  parts.push('<g clip-path="url(#' + uid + 'cp)">');
+  if (isCyber) {
+    parts.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#' + uid + 'gd)"/>');
+    parts.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#' + uid + 'sc)"/>');
+    parts.push('<rect x="0" y="0" width="' + W + '" height="1.5" fill="' + p.acc + '" opacity=".55"/>');
+    parts.push('<g stroke="' + p.acc + '" stroke-width="2" fill="none" opacity=".95" stroke-linecap="square"><path d="M15 27V15H27"/><path d="M465 27V15H453"/><path d="M15 97V109H27"/><path d="M465 97V109H453"/></g>');
+  } else if (isGold) {
+    parts.push('<rect x="7" y="7" width="' + (W - 14) + '" height="' + (H - 14) + '" rx="10" fill="none" stroke="' + p.line + '" stroke-width=".8" opacity=".9"/>');
+    parts.push('<circle cx="438" cy="10" r="70" fill="' + p.acc + '" opacity=".05"/>');
+  } else {
+    parts.push('<rect x="0" y="0" width="6" height="' + H + '" fill="' + p.acc + '"/>');
+    parts.push('<rect x="462" y="0" width="18" height="' + H + '" fill="' + p.acc + '" opacity=".05"/>');
+  }
+  // chip mark
+  const cx = isGold ? 42 : 40, cy = 40;
+  parts.push('<g stroke="' + p.acc + '" stroke-width="1.8" stroke-linecap="round" fill="none">');
+  for (const off of [-6.5, 0, 6.5]) {
+    parts.push('<path d="M' + (cx + off) + ' ' + (cy - 19) + 'v6M' + (cx + off) + ' ' + (cy + 13) + 'v6"/>');
+    parts.push('<path d="M' + (cx - 19) + ' ' + (cy + off) + 'h6M' + (cx + 13) + ' ' + (cy + off) + 'h6"/>');
+  }
+  parts.push('</g>');
+  parts.push('<rect x="' + (cx - 13) + '" y="' + (cy - 13) + '" width="26" height="26" rx="5.5" fill="' + (isCyber ? p.bg : p.bg) + '" stroke="' + p.acc + '" stroke-width="2"/>');
+  parts.push('<rect x="' + (cx - 6) + '" y="' + (cy - 6) + '" width="12" height="12" rx="2.4" fill="' + p.acc + '"/>');
+  if (isGold) parts.push('<path d="M' + cx + ' ' + (cy + 19) + 'l3 3-3 3-3-3z" fill="' + p.acc + '"/>');
+  // texts
+  parts.push('<text x="76" y="47" font-family="' + p.font + '" font-size="22" font-weight="800" fill="' + p.ink + '" letter-spacing="' + (isGold ? '.5' : '-.2') + '">' + esc2(name) + '</text>');
+  parts.push('<text x="76" y="67" font-family="' + p.mono + '" font-size="12" fill="' + (isCyber ? p.sub : p.sub) + '">' + (isCyber ? '&gt; ' : '') + esc2('tape://' + idText + '.tape') + '</text>');
+  parts.push('<text x="461" y="45" text-anchor="end" font-family="' + p.mono + '" font-size="24" font-weight="800" fill="' + p.acc + '" letter-spacing="-.5">' + esc2(idText) + '</text>');
+  parts.push('<text x="461" y="64" text-anchor="end" font-family="' + p.mono + '" font-size="8.5" letter-spacing="1.8" fill="' + p.sub + '">' + (isCyber ? '● TAPEGIT · VERIFIED' : 'TAPEGIT · ON-CHAIN') + '</text>');
+  if (isGold) parts.push('<path d="M367 76l3.6 3.6-3.6 3.6-3.6-3.6zM377 76l3.6 3.6-3.6 3.6-3.6-3.6z" fill="' + p.acc + '" opacity=".8"/>');
+  // tags
+  let tx = 76;
+  const tFont = isCyber ? p.mono : p.font;
+  for (const tg of tags) {
+    const tw = textW(tg, 11, isCyber) + 18;
+    if (tx + tw > 452) break;
+    parts.push('<rect x="' + tx.toFixed(1) + '" y="82" width="' + tw.toFixed(1) + '" height="22" rx="11" fill="' + p.chipBg + '" stroke="' + p.chipLine + '" stroke-width="1"/>');
+    parts.push('<text x="' + (tx + tw / 2).toFixed(1) + '" y="97.2" text-anchor="middle" font-family="' + tFont + '" font-size="11" font-weight="700" fill="' + p.acc + '">' + esc2(tg) + '</text>');
+    tx += tw + 6;
+  }
+  parts.push('</g></svg>');
+  return parts.join('');
+}
+
+/* ---------- badge state & UI ---------- */
+const badgeState = { repoId: '4.2.499', name: 'TapeSentinel', tags: ['0 Secrets', 'MIT', 'Verified'], customTags: [], style: 'cyber', colors: { bg: null, acc: null, ink: null } };
+const PRESET_TAGS = ['0 Secrets', 'MIT', 'Verified'];
+
+function badgeData() {
+  const pid = parseRepoId(badgeState.repoId);
+  const idText = pid ? pid.text : (badgeState.repoId.trim() || '0.0.0');
+  const name = badgeState.name.trim() || (LANG === 'zh' ? '未命名项目' : 'Untitled project');
+  return { idText, name, tags: badgeState.tags.slice(0, 4), style: badgeState.style, colors: badgeState.colors };
+}
+function currentSvg() { const d = badgeData(); return buildBadgeSvg({ id: d.idText, name: d.name, tags: d.tags, style: d.style, colors: d.colors }); }
+function buildMarkdown() {
+  const d = badgeData(); const rurl = 'https://tapegit.com/repo.html?r=' + d.idText;
+  const alt = ('TapeGit ' + d.idText + ' · ' + d.name).replace(/[\[\]]/g, '');
+  return '[![' + alt + '](docs/tapegit-badge.svg)](' + rurl + ')\n\n`git clone tape://' + d.idText + '.tape` · [tape://' + d.idText + '.tape](' + rurl + ')';
+}
+function buildHtml() {
+  const d = badgeData(); const rurl = 'https://tapegit.com/repo.html?r=' + d.idText;
+  return '<a href="' + rurl + '" target="_blank" rel="noopener">\n  <img src="docs/tapegit-badge.svg" alt="TapeGit ' + esc(d.idText) + ' · ' + esc(d.name) + '" width="480" height="124">\n</a>';
+}
+function renderTagChips() {
+  const box = $('#tagChips'); if (!box) return;
+  const all = Array.from(new Set([].concat(PRESET_TAGS, badgeState.customTags)));
+  box.innerHTML = all.map(tag => {
+    const on = badgeState.tags.includes(tag);
+    const custom = !PRESET_TAGS.includes(tag);
+    return '<button type="button" class="chipbtn' + (on ? ' on' : '') + '" data-tag="' + esc(tag) + '">' + esc(tag) + (custom ? '<span class="x" data-rmtag="' + esc(tag) + '">×</span>' : '') + '</button>';
+  }).join('');
+}
+function renderStyleCards() {
+  const box = $('#styleCards'); if (!box) return;
+  const d = badgeData();
+  box.innerHTML = STYLE_KEYS.map(k => {
+    const thumb = buildBadgeSvg({ id: d.idText, name: d.name, tags: d.tags, style: k, colors: {} });
+    return '<button type="button" class="style-card' + (badgeState.style === k ? ' on' : '') + '" data-style="' + k + '" aria-pressed="' + (badgeState.style === k) + '"><span class="thumb">' + thumb + '</span><span class="nm">' + esc(t('bdStyle_' + k)) + '</span></button>';
+  }).join('');
+}
+function syncColorInputs() {
+  const p = badgePalette(badgeState.style, badgeState.colors);
+  ['bg', 'acc', 'ink'].forEach(key => {
+    const el = { bg: '#colBg', acc: '#colAcc', ink: '#colInk' }[key]; const inp = $(el);
+    if (inp) inp.value = badgeState.colors[key] || p[key];
+  });
+}
+function renderBadgeAll() {
+  if (!$('#badgePreview')) return;
+  const svg = currentSvg();
+  $('#badgePreview').innerHTML = svg;
+  $('#mdOut').textContent = buildMarkdown();
+  $('#htmlOut').textContent = buildHtml();
+  renderStyleCards();
+  renderTagChips();
+  syncColorInputs();
+}
+const renderBadgeSoon = debounce(() => renderBadgeAll(), 60);
+
+/* ---------- theme / language / tabs ---------- */
+function applyI18n() {
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  $$('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+  $$('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.getAttribute('data-i18n-html')); });
+  $$('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-ph')); });
+  const lb = $('#langBtn'); if (lb) lb.textContent = LANG === 'zh' ? 'EN' : '中文';
+  const tt = $('#themeBtn'); if (tt) tt.setAttribute('aria-label', LANG === 'zh' ? '切换日夜主题' : 'Toggle light / dark theme');
+  if (currentAnalysis) renderDoctor();
+  renderBadgeAll();
+  if (verifyData) renderVerify();
+}
+function setTheme(th, persist) {
+  document.documentElement.setAttribute('data-theme', th === 'dark' ? 'dark' : 'light');
+  const ico = $('#themeIco'); if (ico) ico.textContent = th === 'dark' ? '☀' : '☾';
+  if (persist !== false) { try { localStorage.setItem('tgdoc_theme', th); } catch (e) {} }
+}
+let activeTab = 'doctor';
+let verifiedOnce = false;
+function showTab(name) {
+  activeTab = name === 'badge' ? 'badge' : 'doctor';
+  $$('.tab').forEach(b => { const on = b.getAttribute('data-tab') === activeTab; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  $('#panel-doctor').hidden = activeTab !== 'doctor';
+  $('#panel-badge').hidden = activeTab !== 'badge';
+  if (activeTab === 'badge' && !verifiedOnce) { verifiedOnce = true; if (parseRepoId(badgeState.repoId)) verifyRepo(); }
+}
+function addCustomTag() {
+  const inp = $('#bdCustomTag'); if (!inp) return;
+  const v = truncChars(inp.value.trim().replace(/\s+/g, ' '), 15);
+  if (!v) return;
+  if (badgeState.tags.includes(v) || badgeState.customTags.includes(v)) { inp.value = ''; return; }
+  if (badgeState.tags.length >= 4) { toast(t('tagLimit')); return; }
+  badgeState.customTags.push(v); badgeState.tags.push(v); inp.value = '';
+  renderBadgeAll();
+}
+
+function initEvents() {
+  // tabs
+  $$('.tab').forEach(b => b.addEventListener('click', () => showTab(b.getAttribute('data-tab'))));
+  // theme + lang
+  $('#themeBtn').addEventListener('click', () => setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+  $('#langBtn').addEventListener('click', () => { LANG = LANG === 'zh' ? 'en' : 'zh'; try { localStorage.setItem('tgdoc_lang', LANG); } catch (e) {} applyI18n(); });
+
+  // doctor · github
+  $('#ghBtn').addEventListener('click', () => { const v = $('#ghUrl').value.trim(); if (v) loadGithub(v); });
+  $('#ghUrl').addEventListener('keydown', e => { if (e.key === 'Enter') { const v = $('#ghUrl').value.trim(); if (v) loadGithub(v); } });
+
+  // doctor · example
+  $('#exampleBtn').addEventListener('click', loadExample);
+
+  // doctor · local folder / zip
+  const dirInput = $('#dirInput'), zipInput = $('#zipInput'), drop = $('#drop');
+  $('#pickDirBtn').addEventListener('click', e => { e.stopPropagation(); dirInput.click(); });
+  $('#pickZipBtn').addEventListener('click', e => { e.stopPropagation(); zipInput.click(); });
+  drop.addEventListener('click', () => dirInput.click());
+  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dirInput.click(); } });
+  dirInput.addEventListener('change', () => { if (dirInput.files && dirInput.files.length) handleFileEntries(entriesFromFileList(dirInput.files)); dirInput.value = ''; });
+  zipInput.addEventListener('change', () => { if (zipInput.files && zipInput.files[0]) handleZipFile(zipInput.files[0]); zipInput.value = ''; });
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); drop.classList.add('over'); }));
+  ['dragleave', 'dragend'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', async e => {
+    e.preventDefault(); e.stopPropagation(); drop.classList.remove('over');
+    const dt = e.dataTransfer; if (!dt) return;
+    const files = dt.files ? Array.from(dt.files) : [];
+    if (files.length === 1 && /\.zip$/i.test(files[0].name)) { handleZipFile(files[0]); return; }
+    const items = dt.items ? Array.from(dt.items) : [];
+    const entries = [];
+    if (items.length && typeof items[0].webkitGetAsEntry === 'function') {
+      for (const it of items) { const en = it.webkitGetAsEntry(); if (en) { const r = await readDropEntry(en, ''); for (const x of r) entries.push(x); } }
+      if (entries.length) { handleFileEntries(entries); return; }
+    }
+    if (files.length) handleFileEntries(entriesFromFileList(files));
+  });
+  // prevent the browser from opening dropped files outside the zone
+  ['dragover', 'drop'].forEach(ev => window.addEventListener(ev, e => { if (!(drop && drop.contains(e.target))) e.preventDefault(); }));
+
+  // badge · inputs
+  $('#bdId').addEventListener('input', e => { badgeState.repoId = e.target.value; renderBadgeSoon(); });
+  $('#bdName').addEventListener('input', e => { badgeState.name = e.target.value; renderBadgeSoon(); });
+  $('#bdVerifyBtn').addEventListener('click', verifyRepo);
+  $('#bdId').addEventListener('keydown', e => { if (e.key === 'Enter') { badgeState.repoId = e.target.value; verifyRepo(); } });
+  $('#bdAddTag').addEventListener('click', addCustomTag);
+  $('#bdCustomTag').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCustomTag(); } });
+  $('#tagChips').addEventListener('click', e => {
+    const rm = e.target.closest ? e.target.closest('[data-rmtag]') : null;
+    if (rm) {
+      const tag = rm.getAttribute('data-rmtag');
+      badgeState.customTags = badgeState.customTags.filter(x => x !== tag);
+      badgeState.tags = badgeState.tags.filter(x => x !== tag);
+      renderBadgeAll(); return;
+    }
+    const btn = e.target.closest ? e.target.closest('[data-tag]') : null; if (!btn) return;
+    const tag = btn.getAttribute('data-tag');
+    if (badgeState.tags.includes(tag)) badgeState.tags = badgeState.tags.filter(x => x !== tag);
+    else if (badgeState.tags.length >= 4) { toast(t('tagLimit')); return; }
+    else badgeState.tags.push(tag);
+    renderBadgeAll();
+  });
+  $('#styleCards').addEventListener('click', e => {
+    const btn = e.target.closest ? e.target.closest('[data-style]') : null; if (!btn) return;
+    const k = btn.getAttribute('data-style'); if (badgeState.style === k) return;
+    badgeState.style = k; badgeState.colors = { bg: null, acc: null, ink: null };
+    renderBadgeAll();
+  });
+  const colMap = { colBg: 'bg', colAcc: 'acc', colInk: 'ink' };
+  Object.keys(colMap).forEach(id => {
+    const inp = $('#' + id); if (!inp) return;
+    inp.addEventListener('input', () => { badgeState.colors[colMap[id]] = inp.value; renderBadgeSoon(); });
+  });
+  $('#resetColors').addEventListener('click', () => { badgeState.colors = { bg: null, acc: null, ink: null }; renderBadgeAll(); });
+  $('#dlSvg').addEventListener('click', () => {
+    const d = badgeData(); const name = 'tapegit-badge-' + d.idText + '.svg';
+    dlText(name, currentSvg(), 'image/svg+xml;charset=utf-8'); toast(t('downloaded', { name }));
+  });
+  $('#copyMd').addEventListener('click', async () => { const ok = await copyText(buildMarkdown()); toast(ok ? t('copied') : t('copyFail')); });
+  $('#copyHtml').addEventListener('click', async () => { const ok = await copyText(buildHtml()); toast(ok ? t('copied') : t('copyFail')); });
+}
+
+function init() {
+  try {
+    const th = localStorage.getItem('tgdoc_theme');
+    if (th) setTheme(th, false); else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) setTheme('dark', false);
+    const lg = localStorage.getItem('tgdoc_lang'); if (lg === 'en' || lg === 'zh') LANG = lg;
+  } catch (e) {}
+  // sanity: make sure every data-i18n key exists
+  initEvents();
+  applyI18n();
+  renderBadgeAll();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+
+</script>
+</body>
+</html>
