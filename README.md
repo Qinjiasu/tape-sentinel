@@ -212,7 +212,7 @@ curl -s -X POST localhost:8787/api/test-alert | jq '.receipt.verification'
 - **在 TapeOut 生态内构建**：使用 TapeRelay 免费消息层（`@taperelay/client@0.1.0-test.132`）完成端到端加密告警投递，符合"使用 TapeOut 生态项目/能力"的要求（官方 FAQ 明确：不是所有功能都要跑在电路里）。
 - **使用 X Layer 链上数据**：主网 `chainId 196`，真实读取区块、`Transfer` / `Approval` 日志，默认监控的 3 个合约均在主网验证过代码与元数据。
 - **产品完整度**：一条命令启动、真实数据看板、可验证的加密信封、37 + 9 项自动化测试、README 与 API 文档齐全。
-- **可视化**：`logo-256.png`，严格 256×256 PNG（76 KB，远小于 10 MB 上限）。
+- **可视化**：`logo-256.png`，严格 256×256 PNG（31 KB，远小于 10 MB 上限）。
 
 ## 13. 安全与隐私
 
@@ -270,7 +270,7 @@ tape-sentinel/
 │       ├── lib/             解码 / RPC / 账本 / 规则 / 身份 / 信封
 │       └── test/            13 项离线 + 5 项联网
 ├── docs/submission.md      黑客松表单答案草案 + Demo 视频脚本
-├── docs/logo-source.png    1254×1254 原始生成图（裁切前）
+├── docs/logo-source.png    1024×1024 原始生成图（最终稿）
 └── .env.example
 ```
 

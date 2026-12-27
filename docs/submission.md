@@ -20,7 +20,7 @@ Developer tool / on-chain security & monitoring (uses X Layer onchain data + Tap
 - Source code: `https://github.com/<your-account>/tapesentinel` ← 待用户确认后推送
 - Demo video (≤3 min): `<YouTube / X video link>` ← 待录制
 - Live access link: `<optional hosted demo>` ← 可选；看板无登录，公网部署前必须加认证
-- Logo: `projects/tape-sentinel/logo-256.png`（256×256 PNG，76 KB）
+- Logo: `projects/tape-sentinel/logo-256.png`（256×256 PNG，31 KB）
 
 **Which TapeOut features does it use?**
 TapeRelay free messaging layer through the official `@taperelay/client@0.1.0-test.132` SDK — a user identity (`key:0x…@relay1.taperelay.com:4246`), client-side sealed envelope (E2E encryption), EIP-712 `SelfNotice` signing, and node submission. No circuit is required for messaging; interfaces and the rule engine run off-chain. It also reads X Layer mainnet onchain data (blocks + `Transfer` / `Approval` logs) as required by the event rules.
@@ -85,7 +85,7 @@ The whole product, from zero: the X Layer scanner and log decoder, the risk rule
 
 - [ ] `npm test` 全绿（37 offline + 9 live；无网络时 `SKIP_LIVE=1 npm test`）
 - [ ] `npm run verify` 输出真实区块与 13+ 条超阈值事件
-- [ ] `logo-256.png` 为 256×256 PNG（76 KB，已验证）
+- [ ] `logo-256.png` 为 256×256 PNG（31 KB，已验证）
 - [ ] 源码推送到 GitHub（**需要用户确认后**再推送；推送即公开）
 - [ ] 录好 ≤3 分钟 Demo 视频并上传
 - [ ] 表单中说明：无需电路的 TapeRelay 消息层用法、X Layer 合约地址、活动期新开发内容
