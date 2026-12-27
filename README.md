@@ -1,4 +1,4 @@
-# 🛡️ TapeSentinel
+# TapeSentinel
 
 **X Layer 上的实时安全哨兵：盯住大额转账与高风险授权，用 TapeRelay 免费消息层推送端到端加密告警。**
 *Real-time security sentinel for X Layer — watches whale transfers and risky approvals, and pushes end-to-end encrypted alerts over the TapeRelay free messaging layer.*
